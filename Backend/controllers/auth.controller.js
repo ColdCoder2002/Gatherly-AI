@@ -1,3 +1,4 @@
+import jwt from "jsonwebtoken";
 import User from "../models/user.model.js";
 import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
@@ -69,4 +70,24 @@ const logout = asyncHandler(async (req, res) => {
 })
 
 
-export { register, login, logout }
+const refreshToken = asyncHandler(async (req, res) => {
+    const token = req.cookie?.refreshToken;
+    if (!token) throw new ApiError(401, "Unauthorized, Please login!")
+    
+    const decode = jwt.verify(token, process.env.REFRESH_TOKEN_SECRET)
+
+    const user = await User.findById(decode._id);
+    if (!user) throw new ApiError(401, "Invalid Token")
+    if (user.refreshToken !== token) throw ApiError(401, "Token mismatch")
+    
+    const { accessToken, refreshToken: newRefreshToken } = await generateTokens(user._id);
+
+    res
+        .status(200)
+        .cookie("accessToken", accessToken, cookieOptions)
+        .cookie("refreshToken", newRefreshToken, cookieOptions)
+        .json(new ApiResponse(200, {}, "refreshed"))
+})
+
+
+export { register, login, logout, refreshToken }
