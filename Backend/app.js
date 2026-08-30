@@ -1,11 +1,44 @@
 import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
+
+import errorMiddleware from "./middleware/error.middleware.js";
+
 
 const app = express();
 
 
-app.get("/", (req, res) => {
-    res.send("Server is running!")
+app.use(helmet())
+
+
+app.use(cors({
+    origin: process.env.FRONTEND_URL,
+    credentials: true
+}))
+
+
+const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 100,
+    message: {
+        success: false,
+        message: "Too many requests, please try again later"
+    }
+})
+app.use(limiter)
+
+
+app.use(express.json({ limit: "10kb" }))
+app.use(express.urlencoded({extended:true}))
+
+
+app.get("/health", (req, res) => {
+    res.status(200).json({success: true, message: "Server is running!"})
 });
+
+
+app.use(errorMiddleware)
 
 
 export default app
