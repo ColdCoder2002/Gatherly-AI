@@ -2,9 +2,10 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import cookieParser from "cookie-parser";
 
 import errorMiddleware from "./middleware/error.middleware.js";
-
+import authRouter from "./routes/auth.routes.js";
 
 const app = express();
 
@@ -31,6 +32,9 @@ app.use(limiter)
 
 app.use(express.json({ limit: "10kb" }))
 app.use(express.urlencoded({extended:true}))
+app.use(cookieParser());
+
+app.use("/api/v1/auth", authRouter);
 
 
 app.get("/health", (req, res) => {
