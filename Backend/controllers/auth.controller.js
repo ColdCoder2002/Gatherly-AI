@@ -71,7 +71,7 @@ const logout = asyncHandler(async (req, res) => {
 
 
 const refreshToken = asyncHandler(async (req, res) => {
-    const token = req.cookie?.refreshToken;
+    const token = req.cookies?.refreshToken;
     if (!token) throw new ApiError(401, "Unauthorized, Please login!")
     
     const decode = jwt.verify(token, process.env.REFRESH_TOKEN_SECRET)
