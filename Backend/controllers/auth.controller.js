@@ -1,9 +1,11 @@
 import jwt from "jsonwebtoken";
+import crypto from "crypto";
 import User from "../models/user.model.js";
 import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/AsyncHandler.js";
 import generateTokens from "../utils/generateToken.js";
+import sendEmail from "../utils/sendEmail.js";
 
 
 
@@ -20,19 +22,53 @@ const register = asyncHandler(async (req, res) => {
     const existUser = await User.findOne({ email });
     if (existUser) throw new ApiError(400, "Email Already Exist");
 
-    const user = await User.create({ name, email, password, role });
+    const verificationToken = crypto.randomBytes(32).toString("hex");
+
+    const user = await User.create({
+        name,
+        email,
+        password,
+        role,
+        verificationToken,
+    });
+
+    const verificationLink = `${process.env.FRONTEND_URL}/verify-email/${verificationToken}`
+
+    await sendEmail({
+        to: email,
+        subject: "Verify your Gatherly account",
+        html: `
+        <h2>Welcone to Gatherly, ${name}!</h2>
+        <p>Clink the link below to verify your email:</p>
+        <a href="${verificationLink}>Verify Email</a>
+        <p>This link will expire in 24 hours.</p>
+        `
+    })
 
     const { accessToken, refreshToken } = await generateTokens(user._id);
 
-    const loggedIn = await User.findById(user._id).select("-password -refreshToken");
+    const loggedIn = await User.findById(user._id).select("-password -refreshToken -verificationToken");
 
     res
         .status(201)
         .cookie("accessToken", accessToken, cookieOptions)
         .cookie("refreshToken", refreshToken, cookieOptions)
-        .json(new ApiResponse(201, { user: loggedIn }, "Registered successfully"))
+        .json(new ApiResponse(201, { user: loggedIn }, "Registered successfully - check your email"))
 
 
+})
+
+
+const verifyEmail = asyncHandler(async (req, res) => {
+    const { token } = req.params;
+    const user = await User.findOne({ verificationToken: token })
+    if (!user) throw new ApiError(400, "Invalid or expired verification token")
+    
+    user.isVerified = true;
+    user.verificationToken = undefined;
+    await user.save({ validateBeforeSave: false })
+    
+    res.status(200).json(new ApiResponse(200, {}, "Email verified successfully"));
 })
 
 
@@ -90,4 +126,4 @@ const refreshToken = asyncHandler(async (req, res) => {
 })
 
 
-export { register, login, logout, refreshToken }
+export { register, login, logout, refreshToken, verifyEmail }
