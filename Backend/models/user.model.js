@@ -39,10 +39,10 @@ const userSchema = new mongoose.Schema({
         type: String,
     },
     resetPasswordToken: {
-        type:String,
+        type: String,
     },
     resetPasswordExpiry: {
-        type:Date,
+        type: Date,
     },
     refreshToken: {
         type: String,
