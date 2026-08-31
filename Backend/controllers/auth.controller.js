@@ -121,6 +121,17 @@ const resetPassword = asyncHandler(async (req, res) => {
   res.status(200).json(new ApiResponse(200, {}, "Password reset successfully"));
 });
 
+const googleAuthCallback = asyncHandler(async (req, res) => {
+  const user = req.user;
+  const { accessToken, refreshToken } = await generateTokens(user._id)
+  
+  res
+    .status(200)
+    .cookie("accessToken", accessToken, cookieOptions)
+    .cookie("refreshToken", refreshToken, cookieOptions)
+    .redirect(`${process.env.FRONTEND_URL}/dashboard`)
+})
+
 const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
@@ -185,4 +196,5 @@ export {
   verifyEmail,
   forgetPassword,
   resetPassword,
+  googleAuthCallback
 };

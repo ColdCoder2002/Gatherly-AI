@@ -4,6 +4,8 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 
+import "./config/passport.js";
+import passport from "passport";
 import errorMiddleware from "./middleware/error.middleware.js";
 import authRouter from "./routes/auth.routes.js";
 
@@ -33,6 +35,7 @@ app.use(limiter)
 app.use(express.json({ limit: "10kb" }))
 app.use(express.urlencoded({extended:true}))
 app.use(cookieParser());
+app.use(passport.initialize());
 
 app.use("/api/v1/auth", authRouter);
 
