@@ -123,14 +123,14 @@ const resetPassword = asyncHandler(async (req, res) => {
 
 const googleAuthCallback = asyncHandler(async (req, res) => {
   const user = req.user;
-  const { accessToken, refreshToken } = await generateTokens(user._id)
-  
+  const { accessToken, refreshToken } = await generateTokens(user._id);
+
   res
     .status(200)
     .cookie("accessToken", accessToken, cookieOptions)
     .cookie("refreshToken", refreshToken, cookieOptions)
-    .redirect(`${process.env.FRONTEND_URL}/dashboard`)
-})
+    .redirect(`${process.env.FRONTEND_URL}/dashboard`);
+});
 
 const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
@@ -138,8 +138,8 @@ const login = asyncHandler(async (req, res) => {
   const user = await User.findOne({ email });
   if (!user) throw new ApiError(404, "User Not Found!");
 
-  if (!user.isVerified)
-    throw new ApiError(403, "Please verify your email first");
+  // if (!user.isVerified)
+  //   throw new ApiError(403, "Please verify your email first");
 
   const isPassword = await user.comparePassword(password);
   if (!isPassword) throw new ApiError(401, "Invalid credentials");
@@ -196,5 +196,5 @@ export {
   verifyEmail,
   forgetPassword,
   resetPassword,
-  googleAuthCallback
+  googleAuthCallback,
 };
