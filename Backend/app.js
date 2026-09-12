@@ -8,6 +8,7 @@ import "./config/passport.js";
 import passport from "passport";
 import errorMiddleware from "./middleware/error.middleware.js";
 import authRouter from "./routes/auth.routes.js";
+import eventRouter from "./routes/event.routes.js"
 
 const app = express();
 
@@ -37,8 +38,11 @@ app.use(express.urlencoded({extended:true}))
 app.use(cookieParser());
 app.use(passport.initialize());
 
+//* Auth-Router
 app.use("/api/v1/auth", authRouter);
 
+//* Event-Router
+app.use("/api/v1/events", eventRouter)
 
 app.get("/health", (req, res) => {
     res.status(200).json({success: true, message: "Server is running!"})
