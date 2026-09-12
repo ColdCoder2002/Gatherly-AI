@@ -18,6 +18,15 @@ const verifyJWT = asyncHandler(async (req, res, next) => {
 
     req.user = user;
     next();
+});
+
+
+const isOrganizer = asyncHandler(async (req, res, next) => {
+    if (req.user.role !== "organizer") {
+        throw new ApiError(403, "You don't have permission")
+    }
+
+    next()
 })
 
-export default verifyJWT
+export { verifyJWT, isOrganizer }

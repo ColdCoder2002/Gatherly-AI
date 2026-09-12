@@ -1,5 +1,5 @@
 import express from "express";
-import verifyJWT from "../middleware/auth.middleware.js";
+import {verifyJWT} from "../middleware/auth.middleware.js";
 import validate from "../middleware/validate.middleware.js";
 import {
   registerSchema,
