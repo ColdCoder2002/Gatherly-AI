@@ -1,1 +1,126 @@
 @import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/figtree";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Every colour is a variable, so dark mode only swaps the values below. */
+:root {
+  color-scheme: light;
+  --page: #f1f5f3;
+  --surface: #ffffff;
+  --ink: #10201c;
+  --muted: #566761;
+  --line: #d3ddd9;
+  --brand: #0b6b53;
+  --on-brand: #ffffff;
+  --brand-soft: #dcefe8;
+  --ticket: #ffc83d;
+  --on-ticket: #2b2000;
+  --danger: #b92f25;
+  --danger-soft: #fbe6e3;
+}
+
+.dark {
+  color-scheme: dark;
+  --page: #0c1513;
+  --surface: #14201d;
+  --ink: #e9f2ee;
+  --muted: #9aada6;
+  --line: #2a3b35;
+  --brand: #38c79d;
+  --on-brand: #06231a;
+  --brand-soft: #17362d;
+  --ticket: #ffc83d;
+  --on-ticket: #2b2000;
+  --danger: #ff8f84;
+  --danger-soft: #3b1c19;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-ticket: var(--ticket);
+  --color-on-ticket: var(--on-ticket);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Figtree Variable", sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-page text-ink font-sans antialiased;
+  }
+  h1, h2, h3 {
+    @apply font-display font-bold text-balance;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand;
+  }
+  button:not(:disabled), select, label:has(input[type="file"]) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 font-semibold transition-colors disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand text-on-brand hover:bg-brand/90;
+  }
+  .btn-ticket {
+    @apply bg-ticket text-on-ticket hover:bg-ticket/85;
+  }
+  .btn-quiet {
+    @apply border border-line bg-surface text-ink hover:bg-brand-soft;
+  }
+  .btn-danger {
+    @apply border border-line bg-surface text-danger hover:bg-danger-soft;
+  }
+  .card {
+    @apply rounded-xl border border-line bg-surface;
+  }
+  .label {
+    @apply mb-1 block text-sm font-semibold;
+  }
+  .input {
+    @apply min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink placeholder:text-muted/70 focus:border-brand focus:outline-2 focus:outline-brand/30;
+  }
+  .field-error {
+    @apply mt-1 text-sm text-danger;
+  }
+
+  /* Ticket stub: two half-circle notches with a perforated line between them. */
+  .perforation {
+    @apply relative border-t-2 border-dashed border-line;
+  }
+  .perforation::before,
+  .perforation::after {
+    content: "";
+    @apply absolute -top-3 size-6 rounded-full border border-line bg-page;
+  }
+  .perforation::before {
+    left: -0.8rem;
+    clip-path: inset(-1px -1px -1px 50%);
+  }
+  .perforation::after {
+    right: -0.8rem;
+    clip-path: inset(-1px 50% -1px -1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

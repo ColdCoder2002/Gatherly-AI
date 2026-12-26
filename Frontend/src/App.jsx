@@ -1,12 +1,24 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import Layout from './components/Layout.jsx'
+import ProtectedRoute from './components/ProtectedRoute.jsx'
+import Home from './pages/Home.jsx'
+import EventDetail from './pages/EventDetail.jsx'
+import CreateEvent from './pages/CreateEvent.jsx'
+import EditEvent from './pages/EditEvent.jsx'
+import MyEvents from './pages/MyEvents.jsx'
 import Register from './pages/Register.jsx'
 import Login from './pages/Login.jsx'
-import ProtectedRoute from './components/ProtectedRoute.jsx'
 import VerifyEmail from './pages/VerifyEmail.jsx'
 import ForgotPassword from './pages/ForgotPassword.jsx'
 import ResetPassword from './pages/ResetPassword.jsx'
 import useAuthStore from './store/authStore.js'
+
+// Each role has a different home screen after login.
+function Dashboard() {
+  const user = useAuthStore((state) => state.user)
+  return <Navigate to={user.role === 'attendee' ? '/' : '/my-events'} replace />
+}
 
 function App() {
   const loadSession = useAuthStore((state) => state.loadSession)
@@ -18,15 +30,26 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<ProtectedRoute />}>
-          <Route path="/dashboard" element={<div>Dashboard</div>} />
+        <Route element={<Layout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/events/:id" element={<EventDetail />} />
+
+          <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/verify-email/:token" element={<VerifyEmail />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password/:token" element={<ResetPassword />} />
+
+          <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+          </Route>
+
+          <Route element={<ProtectedRoute roles={['organizer', 'admin']} />}>
+            <Route path="/my-events" element={<MyEvents />} />
+            <Route path="/events/new" element={<CreateEvent />} />
+            <Route path="/events/:id/edit" element={<EditEvent />} />
+          </Route>
         </Route>
-        <Route path="/" element={<Navigate to="/register" />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/verify-email/:token" element={<VerifyEmail />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password/:token" element={<ResetPassword />} />
       </Routes>
     </BrowserRouter>
   )
