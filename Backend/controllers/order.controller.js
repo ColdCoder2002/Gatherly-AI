@@ -45,8 +45,8 @@ const createOrder = asyncHandler(async (req, res) => {
     })
 
     if (!razorpay) {
-        const { tickets } = await fulfillOrder(order._id)
-        return res.status(201).json(new ApiResponse(201, { isPaid: true, orderId: order._id, ticketCount: tickets.length }, "Tickets booked"))
+        const { ticketCount } = await fulfillOrder(order._id)
+        return res.status(201).json(new ApiResponse(201, { isPaid: true, orderId: order._id, ticketCount }, "Tickets booked"))
     }
 
     try {

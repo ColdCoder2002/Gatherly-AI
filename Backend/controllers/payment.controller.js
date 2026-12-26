@@ -20,9 +20,9 @@ const verifyPayment = asyncHandler(async (req, res) => {
     const order = await Order.findOne({ razorpayOrderId, user: req.user._id })
     if (!order) throw new ApiError(404, "Order not found")
 
-    const { tickets } = await fulfillOrder(order._id, razorpayPaymentId)
+    const { ticketCount } = await fulfillOrder(order._id, razorpayPaymentId)
 
-    res.status(200).json(new ApiResponse(200, { orderId: order._id, ticketCount: tickets.length }, "Payment verified"))
+    res.status(200).json(new ApiResponse(200, { orderId: order._id, ticketCount }, "Payment verified"))
 })
 
 // Called by Razorpay's servers. Covers customers who close the tab right after paying.

@@ -5,6 +5,7 @@ import Order from "../models/order.model.js";
 import Ticket from "../models/ticket.model.js";
 import TicketType from "../models/ticketType.model.js";
 import { getRazorpay } from "../config/razorpay.js";
+import { queueEmail } from "../queues/email.queue.js";
 
 // How long an unpaid checkout may keep its seats.
 export const HOLD_MINUTES = 15
@@ -69,6 +70,14 @@ const refundOrder = async (orderId, paymentId) => {
     }
 }
 
+// Everything that should happen after a sale but must not be able to undo it.
+const afterSale = async (order) => {
+    await Promise.all([
+        queueEmail("ticket-confirmation", { orderId: order._id }),
+        queueEmail("organizer-new-registration", { orderId: order._id }),
+    ])
+}
+
 // Turns a paid order into tickets. The browser and the Razorpay webhook both call
 // this, often at the same moment, so it must produce the tickets exactly once.
 export const fulfillOrder = async (orderId, paymentId) => {
@@ -104,6 +113,7 @@ export const fulfillOrder = async (orderId, paymentId) => {
         throw new ApiError(409, "These tickets sold out before the payment finished. Your money is being refunded")
     }
 
-    const tickets = await Ticket.find({ order: orderId }).populate("user event ticketType")
-    return { ...result, tickets }
+    if (result.isNew) await afterSale(result.order)
+
+    return { order: result.order, ticketCount: result.order.quantity }
 }

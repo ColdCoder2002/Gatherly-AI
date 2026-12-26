@@ -5,6 +5,8 @@ import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 
 import passport from "./config/passport.js";
+import { createQueueBoard, emailQueue, QUEUE_BOARD_PATH } from "./config/bull.js";
+import { isAdmin, verifyJWT } from "./middleware/auth.middleware.js";
 import errorMiddleware from "./middleware/error.middleware.js";
 import authRouter from "./routes/auth.routes.js";
 import eventRouter from "./routes/event.routes.js";
@@ -67,6 +69,9 @@ app.use("/api/v1", orderRouter)
 
 //* Payment-Router
 app.use("/api/v1/payments", paymentRouter)
+
+//* Queue dashboard (admins only)
+if (emailQueue) app.use(QUEUE_BOARD_PATH, verifyJWT, isAdmin, createQueueBoard())
 
 app.get("/health", (req, res) => {
     res.status(200).json({ success: true, message: "Server is running!" })

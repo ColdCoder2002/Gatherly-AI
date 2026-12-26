@@ -5,7 +5,7 @@ import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/AsyncHandler.js";
 import generateTokens, { hashToken } from "../utils/generateToken.js";
-import sendEmail from "../utils/sendEmail.js";
+import { queueEmail } from "../queues/email.queue.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -24,14 +24,6 @@ const setAuthCookies = (res, { accessToken, refreshToken }) =>
 
 const createToken = () => crypto.randomBytes(32).toString("hex");
 
-// Email outages should not fail the request that triggered them.
-const sendEmailSafely = (mail) =>
-  sendEmail(mail).catch((error) => console.error(`Email failed: ${error.message}`));
-
-// User-supplied names end up inside email markup.
-const escapeHtml = (text) =>
-  text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
-
 const register = asyncHandler(async (req, res) => {
   const { name, email, password, role } = req.body;
 
@@ -48,16 +40,7 @@ const register = asyncHandler(async (req, res) => {
     verificationTokenExpiry: Date.now() + DAY,
   });
 
-  await sendEmailSafely({
-    to: email,
-    subject: "Verify your Gatherly account",
-    html: `
-        <h2>Welcome to Gatherly, ${escapeHtml(name)}!</h2>
-        <p>Click the link below to verify your email:</p>
-        <a href="${process.env.FRONTEND_URL}/verify-email/${verificationToken}">Verify Email</a>
-        <p>This link will expire in 24 hours.</p>
-        `,
-  });
+  await queueEmail("welcome-email", { to: email, name, token: verificationToken });
 
   setAuthCookies(res, await generateTokens(user._id))
     .status(201)
@@ -89,17 +72,7 @@ const forgetPassword = asyncHandler(async (req, res) => {
     user.resetPasswordExpiry = Date.now() + 10 * 60 * 1000;
     await user.save({ validateBeforeSave: false });
 
-    await sendEmailSafely({
-      to: email,
-      subject: "Reset your Gatherly password",
-      html: `
-        <h2>Password Reset Request</h2>
-        <p>Click the link below to reset your password:</p>
-        <a href="${process.env.FRONTEND_URL}/reset-password/${resetToken}">Reset Password</a>
-        <p>This link will expire in 10 minutes.</p>
-        <p>If you didn't request this, ignore this email.</p>
-      `,
-    });
+    await queueEmail("password-reset", { to: email, token: resetToken });
   }
 
   // The answer is identical for unknown addresses, so this endpoint cannot be
