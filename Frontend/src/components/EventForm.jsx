@@ -39,7 +39,7 @@ const eventFormSchema = z
     date: required("Start date"),
     endDate: required("End date"),
     category: z.enum(CATEGORIES.map((item) => item.value)),
-    capacity: z.coerce.number({ invalid_type_error: "Enter a number" }).int().positive("Capacity must be at least 1"),
+    capacity: z.coerce.number({ error: "Enter a number" }).int().positive("Capacity must be at least 1"),
     venueName: required("Venue name"),
     address: required("Address"),
     city: required("City"),

@@ -5,10 +5,11 @@ const getData = (request) => request.then((response) => response.data.data);
 
 export const ticketTypesKey = (eventId) => ["ticket-types", eventId];
 
-export const useTicketTypes = (eventId) =>
+export const useTicketTypes = (eventId, options) =>
   useQuery({
     queryKey: ticketTypesKey(eventId),
     queryFn: () => getData(api.get(`/events/${eventId}/ticket-types`)),
+    ...options,
   });
 
 const useTicketTypeMutation = (eventId, mutationFn) => {

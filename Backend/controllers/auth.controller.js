@@ -130,6 +130,17 @@ const getMe = asyncHandler(async (req, res) => {
   res.status(200).json(new ApiResponse(200, { user: req.user }, "Current user"));
 });
 
+// Sockets may run on another domain where cookies are not sent, so they log in with
+// this short-lived token instead.
+const getSocketToken = asyncHandler(async (req, res) => {
+  const token = jwt.sign({ _id: req.user._id }, process.env.ACCESS_TOKEN_SECRET, {
+    expiresIn: "1m",
+    audience: "socket",
+  });
+
+  res.status(200).json(new ApiResponse(200, { token }, "Socket token created"));
+});
+
 const logout = asyncHandler(async (req, res) => {
   await User.findByIdAndUpdate(req.user._id, { $unset: { refreshToken: 1 } });
 
@@ -161,6 +172,7 @@ export {
   logout,
   refreshToken,
   getMe,
+  getSocketToken,
   verifyEmail,
   forgetPassword,
   resetPassword,

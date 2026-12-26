@@ -13,6 +13,7 @@ import {
   logout,
   refreshToken,
   getMe,
+  getSocketToken,
   verifyEmail,
   forgetPassword,
   resetPassword,
@@ -33,6 +34,8 @@ router.post("/login", validate(loginSchema), login);
 router.post("/logout", verifyJWT, logout);
 
 router.get("/me", verifyJWT, getMe);
+
+router.get("/socket-token", verifyJWT, getSocketToken);
 
 router.post("/refresh-token", refreshToken);
 

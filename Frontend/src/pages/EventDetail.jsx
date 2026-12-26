@@ -1,8 +1,10 @@
 import { Link, useParams } from "react-router-dom";
 import { CalendarDays, MapPin, Pencil, UserRound } from "lucide-react";
+import LiveSeatCounter from "../components/LiveSeatCounter";
 import TicketTypeCard from "../components/TicketTypeCard";
 import { useEvent } from "../hooks/useEvents";
 import { useTicketTypes } from "../hooks/useTickets";
+import { isRealtimeEnabled, useLiveSeats } from "../hooks/useSocket";
 import { getErrorMessage } from "../api/axiosInstance";
 import { categoryLabel, formatDate, formatDateTime, formatTime } from "../utils/format";
 import useAuthStore from "../store/authStore";
@@ -10,7 +12,8 @@ import useAuthStore from "../store/authStore";
 function EventDetail() {
   const { id } = useParams();
   const { data: event, isPending, error } = useEvent(id);
-  const { data: ticketTypes } = useTicketTypes(id);
+  const { data: ticketTypes } = useTicketTypes(id, { refetchInterval: isRealtimeEnabled ? false : 15000 });
+  useLiveSeats(id);
   const user = useAuthStore((state) => state.user);
 
   if (isPending) return <p className="text-muted">Loading event...</p>;
@@ -74,7 +77,7 @@ function EventDetail() {
           {ticketTypes?.length === 0 && <p className="card p-4 text-muted">Tickets are not on sale yet.</p>}
           {ticketTypes?.map((ticketType) => (
             <TicketTypeCard key={ticketType._id} ticketType={ticketType} isEventOpen={isOpen}>
-              {ticketType.available > 0 && <p>{ticketType.available} left</p>}
+              <LiveSeatCounter available={ticketType.available} />
             </TicketTypeCard>
           ))}
         </aside>

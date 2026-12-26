@@ -6,9 +6,27 @@ import Ticket from "../models/ticket.model.js";
 import TicketType from "../models/ticketType.model.js";
 import { getRazorpay } from "../config/razorpay.js";
 import { queueEmail } from "../queues/email.queue.js";
+import { emitToRoom } from "../config/socket.js";
+import { rooms } from "../socket/events.socket.js";
 
 // How long an unpaid checkout may keep its seats.
 export const HOLD_MINUTES = 15
+
+const LOW_SEATS = 5
+
+// Tells everyone looking at the event how many seats are left. Always called after
+// the transaction, so visitors never see numbers that get rolled back.
+const broadcastSeats = async (ticketTypeId) => {
+    const ticketType = await TicketType.findById(ticketTypeId)
+    if (!ticketType) return
+
+    const room = rooms.event(ticketType.event)
+    const { available, sold } = ticketType
+    emitToRoom(room, "seat-updated", { ticketTypeId, available, sold })
+    if (available > 0 && available <= LOW_SEATS) {
+        emitToRoom(room, "low-seats-alert", { ticketTypeId, remaining: available })
+    }
+}
 
 // Checking the capacity and taking the seats happen in one atomic operation. With
 // a separate read and write, two buyers could both see the last seat as free.
@@ -20,8 +38,8 @@ const takeSeats = (ticketTypeId, quantity, session) =>
     )
 
 // Creates a pending order and holds its seats. Either both happen or neither does.
-export const createPendingOrder = (details) =>
-    mongoose.connection.transaction(async (session) => {
+export const createPendingOrder = async (details) => {
+    const order = await mongoose.connection.transaction(async (session) => {
         if (!(await takeSeats(details.ticketType, details.quantity, session))) {
             throw new ApiError(409, "Not enough tickets left")
         }
@@ -31,11 +49,14 @@ export const createPendingOrder = (details) =>
         )
         return order
     })
+    await broadcastSeats(details.ticketType)
+    return order
+}
 
 // Ends a pending order and gives its seats back. The status check in the query
 // makes this safe to call twice: seats are only ever returned once.
-export const releaseOrder = (orderId) =>
-    mongoose.connection.transaction(async (session) => {
+export const releaseOrder = async (orderId) => {
+    const released = await mongoose.connection.transaction(async (session) => {
         const order = await Order.findOneAndUpdate(
             { _id: orderId, status: "pending" },
             { status: "failed" },
@@ -46,6 +67,9 @@ export const releaseOrder = (orderId) =>
         }
         return order
     })
+    if (released) await broadcastSeats(released.ticketType)
+    return released
+}
 
 export const releaseExpiredOrders = async (filter = {}) => {
     const expired = await Order.find({ ...filter, status: "pending", expiresAt: { $lt: new Date() } }).select("_id").limit(200)
@@ -92,6 +116,7 @@ export const fulfillOrder = async (orderId, paymentId) => {
         const options = { session, returnDocument: "after" }
 
         let order = await Order.findOneAndUpdate({ _id: orderId, status: "pending" }, paid, options)
+        const seatsChanged = !order
 
         if (!order) {
             const current = await Order.findById(orderId).session(session)
@@ -105,7 +130,7 @@ export const fulfillOrder = async (orderId, paymentId) => {
 
         const { user, event, ticketType } = order
         await Ticket.insertMany(codes.map((code) => ({ ...code, order: orderId, user, event, ticketType })), { session })
-        return { order, isNew: true }
+        return { order, isNew: true, seatsChanged }
     })
 
     if (result.needsRefund) await refundOrder(orderId, paymentId)
@@ -113,6 +138,7 @@ export const fulfillOrder = async (orderId, paymentId) => {
         throw new ApiError(409, "These tickets sold out before the payment finished. Your money is being refunded")
     }
 
+    if (result.seatsChanged) await broadcastSeats(result.order.ticketType)
     if (result.isNew) await afterSale(result.order)
 
     return { order: result.order, ticketCount: result.order.quantity }
