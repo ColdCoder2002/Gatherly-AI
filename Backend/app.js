@@ -9,6 +9,8 @@ import errorMiddleware from "./middleware/error.middleware.js";
 import authRouter from "./routes/auth.routes.js";
 import eventRouter from "./routes/event.routes.js";
 import ticketTypeRouter from "./routes/ticketType.routes.js";
+import orderRouter from "./routes/order.routes.js";
+import paymentRouter from "./routes/payment.routes.js";
 import ApiError from "./utils/ApiError.js";
 
 const app = express();
@@ -41,7 +43,12 @@ app.use(
     createLimiter(30)
 )
 
-app.use(express.json({ limit: "10kb" }))
+app.use(express.json({
+    // Large enough for Razorpay webhooks, small enough to stop abuse.
+    limit: "100kb",
+    // Webhook signatures are calculated over the untouched body.
+    verify: (req, res, buffer) => { req.rawBody = buffer }
+}))
 app.use(express.urlencoded({ extended: true }))
 app.use(cookieParser());
 app.use(passport.initialize());
@@ -54,6 +61,12 @@ app.use("/api/v1/events", eventRouter)
 
 //* Ticket-Type-Router
 app.use("/api/v1", ticketTypeRouter)
+
+//* Order-Router
+app.use("/api/v1", orderRouter)
+
+//* Payment-Router
+app.use("/api/v1/payments", paymentRouter)
 
 app.get("/health", (req, res) => {
     res.status(200).json({ success: true, message: "Server is running!" })
