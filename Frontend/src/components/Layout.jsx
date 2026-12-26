@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { LogOut, Menu, Ticket, X } from "lucide-react";
+import NotificationBell from "./NotificationBell";
 import useAuthStore from "../store/authStore";
 
 const linkClass = ({ isActive }) =>
@@ -37,6 +38,7 @@ function Layout() {
             Gatherly
           </Link>
 
+          {user && <div className="md:order-last"><NotificationBell /></div>}
           <button
             className="btn btn-quiet px-3 md:hidden"
             onClick={() => setIsOpen(!isOpen)}

@@ -1,11 +1,13 @@
 import mongoose from "mongoose";
 import ApiError from "./ApiError.js";
 import generateQR from "./generateQR.js";
+import Event from "../models/event.model.js";
 import Order from "../models/order.model.js";
 import Ticket from "../models/ticket.model.js";
 import TicketType from "../models/ticketType.model.js";
 import { getRazorpay } from "../config/razorpay.js";
 import { queueEmail } from "../queues/email.queue.js";
+import notify from "./notify.js";
 import { emitToRoom } from "../config/socket.js";
 import { rooms } from "../socket/events.socket.js";
 
@@ -96,7 +98,22 @@ const refundOrder = async (orderId, paymentId) => {
 
 // Everything that should happen after a sale but must not be able to undo it.
 const afterSale = async (order) => {
+    const event = await Event.findById(order.event).select("title organizer")
+    const count = order.quantity === 1 ? "1 ticket" : `${order.quantity} tickets`
+
     await Promise.all([
+        notify(order.user, {
+            title: "Booking confirmed",
+            message: `${count} for ${event.title}`,
+            type: "ticket",
+            link: "/my-tickets",
+        }),
+        notify(event.organizer, {
+            title: "New booking",
+            message: `${count} booked for ${event.title}`,
+            type: "payment",
+            link: `/events/${event._id}/analytics`,
+        }),
         queueEmail("ticket-confirmation", { orderId: order._id }),
         queueEmail("organizer-new-registration", { orderId: order._id }),
     ])

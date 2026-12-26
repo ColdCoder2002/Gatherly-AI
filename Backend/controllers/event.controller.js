@@ -6,6 +6,7 @@ import Event from "../models/event.model.js";
 import TicketType from "../models/ticketType.model.js";
 import Ticket from "../models/ticket.model.js";
 import { queueEmail } from "../queues/email.queue.js";
+import notify from "../utils/notify.js";
 import { listEventsQuery, nearbyQuery } from "../schemas/event.schema.js";
 import { isOwner } from "../middleware/event.middleware.js";
 import { getAllocatedSeats } from "./ticketType.controller.js";
@@ -156,7 +157,15 @@ const cancelEvent = asyncHandler(async (req, res) => {
     await event.save()
 
     const attendeeIds = await Ticket.distinct("user", { event: event._id })
-    await Promise.all(attendeeIds.map((userId) => queueEmail("event-cancelled", { userId, eventId: event._id })))
+    await Promise.all([
+        notify(attendeeIds, {
+            title: "Event cancelled",
+            message: `${event.title} will not take place`,
+            type: "event",
+            link: "/my-tickets",
+        }),
+        ...attendeeIds.map((userId) => queueEmail("event-cancelled", { userId, eventId: event._id })),
+    ])
 
     res.status(200).json(new ApiResponse(200, event, "Event cancelled"))
 })
