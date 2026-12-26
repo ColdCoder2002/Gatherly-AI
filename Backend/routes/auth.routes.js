@@ -1,5 +1,5 @@
 import express from "express";
-import {verifyJWT} from "../middleware/auth.middleware.js";
+import { verifyJWT } from "../middleware/auth.middleware.js";
 import validate from "../middleware/validate.middleware.js";
 import {
   registerSchema,
@@ -12,20 +12,27 @@ import {
   login,
   logout,
   refreshToken,
+  getMe,
   verifyEmail,
   forgetPassword,
   resetPassword,
   googleAuthCallback,
 } from "../controllers/auth.controller.js";
-import passport from "../config/passport.js";
+import passport, { isGoogleEnabled } from "../config/passport.js";
+import ApiError from "../utils/ApiError.js";
 
 const router = express.Router();
+
+const requireGoogle = (req, res, next) =>
+  next(isGoogleEnabled ? undefined : new ApiError(503, "Google login is not configured"));
 
 router.post("/register", validate(registerSchema), register);
 
 router.post("/login", validate(loginSchema), login);
 
 router.post("/logout", verifyJWT, logout);
+
+router.get("/me", verifyJWT, getMe);
 
 router.post("/refresh-token", refreshToken);
 
@@ -41,13 +48,15 @@ router.post(
 
 router.get(
   "/google",
-  passport.authenticate("google", { scope: ["profile", "email"] }),
+  requireGoogle,
+  passport.authenticate("google", { scope: ["profile", "email"], session: false }),
 );
 
 router.get(
   "/google/callback",
+  requireGoogle,
   passport.authenticate("google", {
-    failureRedirect: "/login",
+    failureRedirect: `${process.env.FRONTEND_URL}/login?error=google`,
     session: false,
   }),
   googleAuthCallback,

@@ -4,37 +4,44 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import cookieParser from "cookie-parser";
 
-import "./config/passport.js";
-import passport from "passport";
+import passport from "./config/passport.js";
 import errorMiddleware from "./middleware/error.middleware.js";
 import authRouter from "./routes/auth.routes.js";
-import eventRouter from "./routes/event.routes.js"
+import eventRouter from "./routes/event.routes.js";
+import ApiError from "./utils/ApiError.js";
 
 const app = express();
 
+// The app runs behind one hosting proxy; trust it so rate limiting sees the real client IP.
+app.set("trust proxy", 1)
 
 app.use(helmet())
-
 
 app.use(cors({
     origin: process.env.FRONTEND_URL,
     credentials: true
 }))
 
-
-const limiter = rateLimit({
+const createLimiter = (limit) => rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 100,
+    limit,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
     message: {
         success: false,
         message: "Too many requests, please try again later"
     }
 })
-app.use(limiter)
+app.use(createLimiter(1000))
 
+// Credential endpoints get a much tighter limit to slow down brute-force attempts.
+app.use(
+    ["/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/forgot-password"],
+    createLimiter(30)
+)
 
 app.use(express.json({ limit: "10kb" }))
-app.use(express.urlencoded({extended:true}))
+app.use(express.urlencoded({ extended: true }))
 app.use(cookieParser());
 app.use(passport.initialize());
 
@@ -45,9 +52,10 @@ app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/events", eventRouter)
 
 app.get("/health", (req, res) => {
-    res.status(200).json({success: true, message: "Server is running!"})
+    res.status(200).json({ success: true, message: "Server is running!" })
 });
 
+app.use((req, res, next) => next(new ApiError(404, "Route not found")))
 
 app.use(errorMiddleware)
 

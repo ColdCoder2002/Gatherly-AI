@@ -4,70 +4,76 @@ import User from "../models/user.model.js";
 import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/AsyncHandler.js";
-import generateTokens from "../utils/generateToken.js";
+import generateTokens, { hashToken } from "../utils/generateToken.js";
 import sendEmail from "../utils/sendEmail.js";
 
+const DAY = 24 * 60 * 60 * 1000;
+
+// The browser reaches the API through the frontend's own domain (a proxy rewrite
+// in production), so these are first-party cookies and "lax" is enough.
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
-  sameSite: "strict",
+  sameSite: "lax",
 };
+
+const setAuthCookies = (res, { accessToken, refreshToken }) =>
+  res
+    .cookie("accessToken", accessToken, { ...cookieOptions, maxAge: DAY })
+    .cookie("refreshToken", refreshToken, { ...cookieOptions, maxAge: 7 * DAY });
+
+const createToken = () => crypto.randomBytes(32).toString("hex");
+
+// Email outages should not fail the request that triggered them.
+const sendEmailSafely = (mail) =>
+  sendEmail(mail).catch((error) => console.error(`Email failed: ${error.message}`));
+
+// User-supplied names end up inside email markup.
+const escapeHtml = (text) =>
+  text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 const register = asyncHandler(async (req, res) => {
   const { name, email, password, role } = req.body;
 
-  const existUser = await User.findOne({ email });
-  if (existUser) throw new ApiError(400, "Email Already Exist");
+  if (await User.exists({ email })) throw new ApiError(409, "Email already exists");
 
-  const verificationToken = crypto.randomBytes(32).toString("hex");
+  const verificationToken = createToken();
 
   const user = await User.create({
     name,
     email,
     password,
     role,
-    verificationToken,
+    verificationToken: hashToken(verificationToken),
+    verificationTokenExpiry: Date.now() + DAY,
   });
 
-  const verificationLink = `${process.env.FRONTEND_URL}/verify-email/${verificationToken}`;
-
-  await sendEmail({
+  await sendEmailSafely({
     to: email,
     subject: "Verify your Gatherly account",
     html: `
-        <h2>Welcome to Gatherly, ${name}!</h2>
-        <p>Clink the link below to verify your email:</p>
-        <a href="${verificationLink}">Verify Email</a>
+        <h2>Welcome to Gatherly, ${escapeHtml(name)}!</h2>
+        <p>Click the link below to verify your email:</p>
+        <a href="${process.env.FRONTEND_URL}/verify-email/${verificationToken}">Verify Email</a>
         <p>This link will expire in 24 hours.</p>
         `,
   });
 
-  const { accessToken, refreshToken } = await generateTokens(user._id);
-
-  const loggedIn = await User.findById(user._id).select(
-    "-password -refreshToken -verificationToken",
-  );
-
-  res
+  setAuthCookies(res, await generateTokens(user._id))
     .status(201)
-    .cookie("accessToken", accessToken, cookieOptions)
-    .cookie("refreshToken", refreshToken, cookieOptions)
-    .json(
-      new ApiResponse(
-        201,
-        { user: loggedIn },
-        "Registered successfully - check your email",
-      ),
-    );
+    .json(new ApiResponse(201, { user }, "Registered successfully - check your email"));
 });
 
 const verifyEmail = asyncHandler(async (req, res) => {
-  const { token } = req.params;
-  const user = await User.findOne({ verificationToken: token });
+  const user = await User.findOne({
+    verificationToken: hashToken(req.params.token),
+    verificationTokenExpiry: { $gt: Date.now() },
+  });
   if (!user) throw new ApiError(400, "Invalid or expired verification token");
 
   user.isVerified = true;
   user.verificationToken = undefined;
+  user.verificationTokenExpiry = undefined;
   await user.save({ validateBeforeSave: false });
 
   res.status(200).json(new ApiResponse(200, {}, "Email verified successfully"));
@@ -75,86 +81,80 @@ const verifyEmail = asyncHandler(async (req, res) => {
 
 const forgetPassword = asyncHandler(async (req, res) => {
   const { email } = req.body;
-
   const user = await User.findOne({ email });
-  if (!user) throw new ApiError(404, "User not found");
 
-  const resetToken = crypto.randomBytes(32).toString("hex");
+  if (user) {
+    const resetToken = createToken();
+    user.resetPasswordToken = hashToken(resetToken);
+    user.resetPasswordExpiry = Date.now() + 10 * 60 * 1000;
+    await user.save({ validateBeforeSave: false });
 
-  user.resetPasswordToken = resetToken;
-  user.resetPasswordExpiry = Date.now() + 10 * 60 * 1000;
-  await user.save({ validateBeforeSave: false });
+    await sendEmailSafely({
+      to: email,
+      subject: "Reset your Gatherly password",
+      html: `
+        <h2>Password Reset Request</h2>
+        <p>Click the link below to reset your password:</p>
+        <a href="${process.env.FRONTEND_URL}/reset-password/${resetToken}">Reset Password</a>
+        <p>This link will expire in 10 minutes.</p>
+        <p>If you didn't request this, ignore this email.</p>
+      `,
+    });
+  }
 
-  const resetLink = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
-
-  await sendEmail({
-    to: email,
-    subject: "Reset your Gatherly password",
-    html: `
-      <h2>Password Reset Request</h2>
-      <p>Click the link below to reset your password:</p>
-      <a href="${resetLink}">Reset Password</a>
-      <p>This link will expire in 10 minutes.</p>
-      <p>If you didn't request this, ignore this email.</p>
-    `,
-  });
-
-  res.status(200).json(new ApiResponse(200, {}, "Password reset email sent"));
+  // The answer is identical for unknown addresses, so this endpoint cannot be
+  // used to discover who has an account.
+  res
+    .status(200)
+    .json(new ApiResponse(200, {}, "If that account exists, a reset link has been sent"));
 });
 
 const resetPassword = asyncHandler(async (req, res) => {
-  const { token } = req.params;
-  const { password } = req.body;
-
   const user = await User.findOne({
-    resetPasswordToken: token,
+    resetPasswordToken: hashToken(req.params.token),
     resetPasswordExpiry: { $gt: Date.now() },
   });
-
   if (!user) throw new ApiError(400, "Invalid or expired reset token");
 
-  user.password = password;
+  user.password = req.body.password;
   user.resetPasswordToken = undefined;
   user.resetPasswordExpiry = undefined;
+  // Existing sessions can no longer be refreshed once the password changes.
+  user.refreshToken = undefined;
   await user.save({ validateBeforeSave: false });
 
   res.status(200).json(new ApiResponse(200, {}, "Password reset successfully"));
 });
 
 const googleAuthCallback = asyncHandler(async (req, res) => {
-  const user = req.user;
-  const { accessToken, refreshToken } = await generateTokens(user._id);
-
-  res
-    .status(200)
-    .cookie("accessToken", accessToken, cookieOptions)
-    .cookie("refreshToken", refreshToken, cookieOptions)
-    .redirect(`${process.env.FRONTEND_URL}/dashboard`);
+  setAuthCookies(res, await generateTokens(req.user._id)).redirect(
+    `${process.env.FRONTEND_URL}/dashboard`,
+  );
 });
 
 const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
   const user = await User.findOne({ email });
-  if (!user) throw new ApiError(404, "User Not Found!");
 
-  // if (!user.isVerified)
-  //   throw new ApiError(403, "Please verify your email first");
+  // One message for both cases, so the form does not reveal which part was wrong.
+  if (!user || !(await user.comparePassword(password))) {
+    throw new ApiError(401, "Invalid email or password");
+  }
 
-  const isPassword = await user.comparePassword(password);
-  if (!isPassword) throw new ApiError(401, "Invalid credentials");
+  // Enable this once a real SMTP provider is configured.
+  if (process.env.REQUIRE_EMAIL_VERIFICATION === "true" && !user.isVerified) {
+    throw new ApiError(403, "Please verify your email first");
+  }
 
-  const { accessToken, refreshToken } = await generateTokens(user._id);
-
-  const loggedIn = await User.findById(user._id).select(
-    "-password -refreshToken",
-  );
-
-  res
+  setAuthCookies(res, await generateTokens(user._id))
     .status(200)
-    .cookie("accessToken", accessToken, cookieOptions)
-    .cookie("refreshToken", refreshToken, cookieOptions)
-    .json(new ApiResponse(200, { data: loggedIn }, "Login sccessful!"));
+    .json(new ApiResponse(200, { user }, "Login successful"));
+});
+
+// Lets the frontend restore the session after a page reload.
+const getMe = asyncHandler(async (req, res) => {
+  res.status(200).json(new ApiResponse(200, { user: req.user }, "Current user"));
 });
 
 const logout = asyncHandler(async (req, res) => {
@@ -164,28 +164,22 @@ const logout = asyncHandler(async (req, res) => {
     .status(200)
     .clearCookie("accessToken", cookieOptions)
     .clearCookie("refreshToken", cookieOptions)
-    .json(new ApiResponse(200, {}, "Logged out Successfully!"));
+    .json(new ApiResponse(200, {}, "Logged out successfully"));
 });
 
 const refreshToken = asyncHandler(async (req, res) => {
   const token = req.cookies?.refreshToken;
   if (!token) throw new ApiError(401, "Unauthorized, Please login!");
 
-  const decode = jwt.verify(token, process.env.REFRESH_TOKEN_SECRET);
+  const decoded = jwt.verify(token, process.env.REFRESH_TOKEN_SECRET);
 
-  const user = await User.findById(decode._id);
+  const user = await User.findById(decoded._id);
   if (!user) throw new ApiError(401, "Invalid Token");
-  if (user.refreshToken !== token) throw ApiError(401, "Token mismatch");
+  if (user.refreshToken !== hashToken(token)) throw new ApiError(401, "Token mismatch");
 
-  const { accessToken, refreshToken: newRefreshToken } = await generateTokens(
-    user._id,
-  );
-
-  res
+  setAuthCookies(res, await generateTokens(user._id))
     .status(200)
-    .cookie("accessToken", accessToken, cookieOptions)
-    .cookie("refreshToken", newRefreshToken, cookieOptions)
-    .json(new ApiResponse(200, {}, "refreshed"));
+    .json(new ApiResponse(200, {}, "Session refreshed"));
 });
 
 export {
@@ -193,6 +187,7 @@ export {
   login,
   logout,
   refreshToken,
+  getMe,
   verifyEmail,
   forgetPassword,
   resetPassword,

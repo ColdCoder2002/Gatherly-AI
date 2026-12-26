@@ -39,7 +39,7 @@ const ForgotPassword = () => {
 
         {emailSent ? (
           <p className="text-center text-green-600 font-medium">
-            Email sent! Check your inbox 📩
+            If that account exists, a reset link is on its way. Check your inbox.
           </p>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">

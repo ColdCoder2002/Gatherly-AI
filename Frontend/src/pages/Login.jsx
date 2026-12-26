@@ -1,17 +1,20 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
+import { getErrorMessage } from '../api/axiosInstance'
 import useAuthStore from '../store/authStore'
 
-// Zod schema — sirf email + password
 const loginSchema = z.object({
-  email: z.string().email("Valid email daalo"),
-  password: z.string().min(1, "Password daalo"),
+  email: z.string().email("Enter a valid email"),
+  password: z.string().min(1, "Enter your password"),
 })
 
 function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const [serverError, setServerError] = useState("")
   const { login } = useAuthStore()
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
@@ -19,8 +22,13 @@ function Login() {
   })
 
   const onSubmit = async (data) => {
-    await login(data)
-    navigate('/dashboard')
+    try {
+      setServerError("")
+      await login(data)
+      navigate(location.state?.from || '/dashboard', { replace: true })
+    } catch (error) {
+      setServerError(getErrorMessage(error))
+    }
   }
 
   return (
@@ -29,8 +37,6 @@ function Login() {
         <h1 className="text-2xl font-bold mb-6 text-center">Login Account</h1>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          
-
           <div>
             <label className="block text-sm font-medium mb-1">Email</label>
             <input
@@ -50,25 +56,28 @@ function Login() {
               {...register("password")}
               type="password"
               className="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Min 8 characters"
+              placeholder="Your password"
             />
             {errors.password && (
               <p className="text-red-500 text-sm mt-1">{errors.password.message}</p>
             )}
           </div>
 
-          
+          {serverError && <p role="alert" className="text-red-500 text-sm">{serverError}</p>}
 
           <button
             type="submit"
             disabled={isSubmitting}
             className="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 disabled:opacity-50"
           >
-            {isSubmitting ? "Login account..." : "Login"}
+            {isSubmitting ? "Logging in..." : "Login"}
           </button>
         </form>
 
-        
+        <div className="flex justify-between mt-4 text-sm">
+          <Link to="/forgot-password" className="text-blue-500 hover:underline">Forgot password?</Link>
+          <Link to="/register" className="text-blue-500 hover:underline">Create account</Link>
+        </div>
       </div>
     </div>
   )

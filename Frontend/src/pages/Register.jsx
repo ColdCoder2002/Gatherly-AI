@@ -1,7 +1,9 @@
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
+import { useState } from "react"
 import { useNavigate, Link } from "react-router-dom"
+import { getErrorMessage } from "../api/axiosInstance"
 import useAuthStore from "../store/authStore"
 
 const registerSchema = z.object({
@@ -13,6 +15,7 @@ const registerSchema = z.object({
 
 const Register = () => {
   const navigate = useNavigate()
+  const [serverError, setServerError] = useState("")
   const { register: registerUser } = useAuthStore()
 
   const {
@@ -25,10 +28,11 @@ const Register = () => {
 
   const onSubmit = async (data) => {
     try {
+      setServerError("")
       await registerUser(data)
       navigate("/dashboard")
     } catch (error) {
-      console.error(error)
+      setServerError(getErrorMessage(error))
     }
   }
 
@@ -86,6 +90,8 @@ const Register = () => {
               <option value="organizer">Organizer</option>
             </select>
           </div>
+
+          {serverError && <p role="alert" className="text-red-500 text-sm">{serverError}</p>}
 
           <button
             type="submit"

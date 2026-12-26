@@ -3,12 +3,11 @@ import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/AsyncHandler.js";
 import User from "../models/user.model.js";
 
+const readToken = (req) =>
+    req.cookies?.accessToken || req.headers.authorization?.replace("Bearer ", "");
 
 const verifyJWT = asyncHandler(async (req, res, next) => {
-
-    const token = req.cookies?.accessToken
-        || req.headers?.authorization
-            ?.replace("Bearer ", "");
+    const token = readToken(req);
     if (!token) throw new ApiError(401, "Unauthorized - Please login!");
 
     const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
@@ -20,13 +19,30 @@ const verifyJWT = asyncHandler(async (req, res, next) => {
     next();
 });
 
-
-const isOrganizer = asyncHandler(async (req, res, next) => {
-    if (req.user.role !== "organizer") {
-        throw new ApiError(403, "You don't have permission")
+// Attaches req.user when a valid token is present but never blocks the request.
+// Used on public routes that show extra data to the owner (e.g. draft events).
+const optionalAuth = asyncHandler(async (req, res, next) => {
+    try {
+        const token = readToken(req);
+        if (token) {
+            const { _id } = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+            req.user = await User.findById(_id).select("-password -refreshToken");
+        }
+    } catch {
+        req.user = undefined;
     }
+    next();
+});
 
+const requireRole = (...roles) => (req, res, next) => {
+    if (!roles.includes(req.user?.role)) {
+        return next(new ApiError(403, "You don't have permission"))
+    }
     next()
-})
+}
 
-export { verifyJWT, isOrganizer }
+// Admins can do everything an organizer can.
+const isOrganizer = requireRole("organizer", "admin");
+const isAdmin = requireRole("admin");
+
+export { verifyJWT, optionalAuth, isOrganizer, isAdmin }
