@@ -8,7 +8,7 @@ const isOwner = (event, user) =>
 // Loads the event from the URL and makes sure the current user owns it.
 // Works for both /:id and /:eventId routes.
 const loadOwnEvent = asyncHandler(async (req, res, next) => {
-    const event = await Event.findById(req.params.eventId ?? req.params.id).select("+bannerId")
+    const event = await Event.findById(req.params.eventId ?? req.params.id).select("+bannerId +aiSummary")
     if (!event) throw new ApiError(404, "Event not found")
     if (!isOwner(event, req.user)) throw new ApiError(403, "This event belongs to another organizer")
 

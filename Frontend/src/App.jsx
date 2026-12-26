@@ -18,8 +18,9 @@ import ForgotPassword from './pages/ForgotPassword.jsx'
 import ResetPassword from './pages/ResetPassword.jsx'
 import useAuthStore from './store/authStore.js'
 
-// Loaded only when opened, so visitors never download the camera scanner.
+// Loaded only when opened, so visitors never download the scanner or the charts.
 const CheckinScanner = lazy(() => import('./pages/CheckinScanner.jsx'))
+const Analytics = lazy(() => import('./pages/Analytics.jsx'))
 
 // Each role has a different home screen after login.
 function Dashboard() {
@@ -60,6 +61,8 @@ function App() {
             <Route path="/my-events" element={<MyEvents />} />
             <Route path="/events/new" element={<CreateEvent />} />
             <Route path="/events/:id/edit" element={<EditEvent />} />
+            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/events/:id/analytics" element={<Analytics />} />
             <Route path="/events/:id/checkin" element={<CheckinScanner />} />
           </Route>
         </Route>

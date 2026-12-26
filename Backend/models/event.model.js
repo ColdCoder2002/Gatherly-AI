@@ -46,6 +46,8 @@ const eventSchema = new mongoose.Schema(
         // Set once the reminder emails are out, so nobody gets them twice.
         dayReminderSentAt: Date,
         hourReminderSentAt: Date,
+        // Written once after the event has ended.
+        aiSummary: { type: String, select: false },
     },
     { timestamps: true }
 )

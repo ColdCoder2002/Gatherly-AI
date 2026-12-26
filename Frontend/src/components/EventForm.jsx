@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { LocateFixed } from "lucide-react";
+import AIDescriptionGenerator from "./AIDescriptionGenerator";
 import ImageUpload from "./ImageUpload";
 import { CATEGORIES, toInputDate } from "../utils/format";
 import { getErrorMessage } from "../api/axiosInstance";
@@ -105,7 +106,7 @@ function EventForm({ event, onSubmit, submitLabel }) {
   const [bannerError, setBannerError] = useState("");
   const [serverError, setServerError] = useState("");
 
-  const { register, handleSubmit, setValue, formState: { errors, isSubmitting } } = useForm({
+  const { register, handleSubmit, setValue, getValues, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(eventFormSchema),
     defaultValues: getDefaults(event),
   });
@@ -145,6 +146,13 @@ function EventForm({ event, onSubmit, submitLabel }) {
         <Field label="Description" error={errors.description}>
           <textarea rows={7} className="input" {...register("description")} />
         </Field>
+        <AIDescriptionGenerator
+          getDetails={() => {
+            const { title, category, venueName, city } = getValues();
+            return { title, category, venue: [venueName, city].filter(Boolean).join(", ") };
+          }}
+          onText={(text) => setValue("description", text)}
+        />
 
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Starts" error={errors.date}>

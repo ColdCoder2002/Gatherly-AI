@@ -14,7 +14,7 @@ function Layout() {
   const links = [{ to: "/", label: "Explore" }];
   if (user) links.push({ to: "/my-tickets", label: "My tickets" });
   if (user && user.role !== "attendee") {
-    links.push({ to: "/my-events", label: "My events" }, { to: "/events/new", label: "Create event" });
+    links.push({ to: "/my-events", label: "My events" }, { to: "/events/new", label: "Create event" }, { to: "/analytics", label: "Analytics" });
   }
 
   const handleLogout = async () => {

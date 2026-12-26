@@ -14,6 +14,7 @@ import ticketTypeRouter from "./routes/ticketType.routes.js";
 import orderRouter from "./routes/order.routes.js";
 import paymentRouter from "./routes/payment.routes.js";
 import checkinRouter from "./routes/checkin.routes.js";
+import analyticsRouter from "./routes/analytics.routes.js";
 import cronRouter from "./routes/cron.routes.js";
 import ApiError from "./utils/ApiError.js";
 
@@ -74,6 +75,9 @@ app.use("/api/v1/payments", paymentRouter)
 
 //* Check-in-Router
 app.use("/api/v1", checkinRouter)
+
+//* Analytics-Router
+app.use("/api/v1", analyticsRouter)
 
 //* Cron-Router (called by the hosting scheduler)
 app.use("/api/v1/cron", cronRouter)
