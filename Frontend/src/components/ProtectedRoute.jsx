@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import Unauthorized from '../pages/Unauthorized'
 import useAuthStore from '../store/authStore'
 
 function ProtectedRoute({ roles }) {
@@ -15,7 +16,7 @@ function ProtectedRoute({ roles }) {
   }
 
   if (roles && !roles.includes(user.role)) {
-    return <Navigate to="/" replace />
+    return <Unauthorized />
   }
 
   return <Outlet />

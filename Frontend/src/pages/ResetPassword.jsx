@@ -43,52 +43,54 @@ const ResetPassword = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
-        <h1 className="text-2xl font-bold mb-6 text-center">Reset Password</h1>
+    <div className="flex justify-center py-4 sm:py-10">
+      <div className="card w-full max-w-md p-6 sm:p-8">
+        <h1 className="mb-6 text-center text-2xl">Reset Password</h1>
 
         {resetSuccess ? (
-          <p className="text-center text-green-600 font-medium">
+          <p className="text-center text-brand font-medium">
             Password reset successful! Redirecting to login...
           </p>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-1">New Password</label>
+              <label htmlFor="password" className="label">New Password</label>
               <input
+                id="password"
                 {...register("password")}
                 type="password"
-                className="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500"
+                className="input"
                 placeholder="Min 8 characters"
               />
               {errors.password && (
-                <p className="text-red-500 text-sm mt-1">{errors.password.message}</p>
+                <p className="field-error">{errors.password.message}</p>
               )}
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1">Confirm Password</label>
+              <label htmlFor="confirmPassword" className="label">Confirm Password</label>
               <input
+                id="confirmPassword"
                 {...register("confirmPassword")}
                 type="password"
-                className="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500"
+                className="input"
                 placeholder="Re-enter password"
               />
               {errors.confirmPassword && (
-                <p className="text-red-500 text-sm mt-1">
+                <p className="field-error">
                   {errors.confirmPassword.message}
                 </p>
               )}
             </div>
 
             {serverError && (
-              <p className="text-red-500 text-sm">{serverError}</p>
+              <p className="field-error">{serverError}</p>
             )}
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 disabled:opacity-50"
+              className="btn btn-primary w-full"
             >
               {isSubmitting ? "Resetting..." : "Reset Password"}
             </button>

@@ -1,8 +1,12 @@
+import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import EventCard from "../components/EventCard";
 import EventFilters from "../components/EventFilters";
+import FilterPanel from "../components/FilterPanel";
 import Pagination from "../components/Pagination";
-import { useEvents } from "../hooks/useEvents";
+import SearchBar from "../components/SearchBar";
+import SkeletonCard from "../components/SkeletonCard";
+import { useEvents, useNearbyEvents } from "../hooks/useEvents";
 import { getErrorMessage } from "../api/axiosInstance";
 
 function Home() {
@@ -10,10 +14,19 @@ function Home() {
   const [params, setParams] = useSearchParams();
   const page = Number(params.get("page")) || 1;
   const category = params.get("category") ?? "";
+  const search = params.get("search") ?? "";
+  const city = params.get("city") ?? "";
 
-  const { data, isPending, error, refetch } = useEvents({ page, category });
+  // The visitor's position is private, so it stays out of the URL.
+  const [nearby, setNearby] = useState(null);
+
+  const list = useEvents({ page, category, search, city }, !nearby);
+  const nearbyList = useNearbyEvents(nearby);
+  const { isPending, error, refetch } = nearby ? nearbyList : list;
+  const events = nearby ? nearbyList.data : list.data?.events;
 
   const updateParams = (changes) => {
+    setNearby(null);
     const next = new URLSearchParams(params);
     Object.entries({ page: "", ...changes }).forEach(([key, value]) =>
       value ? next.set(key, value) : next.delete(key),
@@ -28,26 +41,33 @@ function Home() {
         <p className="mt-3 text-lg text-muted">Meetups, gigs, matches and fests. Book a ticket and walk in with a QR code.</p>
       </section>
 
-      <EventFilters category={category} onCategoryChange={(value) => updateParams({ category: value })} />
+      <div className="mb-3 grid gap-3 sm:grid-cols-[2fr_1fr_auto]">
+        <SearchBar value={search} label="Search events" placeholder="Search events" onSearch={(value) => updateParams({ search: value })} />
+        <SearchBar value={city} label="City" placeholder="City" onSearch={(value) => updateParams({ city: value })} />
+        <FilterPanel nearby={nearby} onChange={setNearby} />
+      </div>
+      <EventFilters category={nearby ? null : category} onCategoryChange={(value) => updateParams({ category: value })} />
 
-      <section className="mt-6" aria-live="polite">
-        {isPending && <p className="text-muted">Loading events...</p>}
+      <section className="mt-6" aria-live="polite" aria-busy={isPending}>
         {error && (
           <div className="card p-8 text-center">
             <p className="mb-4">{getErrorMessage(error)}</p>
             <button className="btn btn-primary" onClick={() => refetch()}>Try again</button>
           </div>
         )}
-        {data?.events.length === 0 && (
+        {events?.length === 0 && (
           <div className="card p-8 text-center">
-            <h2 className="text-xl">No events match these filters</h2>
-            <p className="mt-2 text-muted">Try another category, or check back soon.</p>
+            <h2 className="text-xl">{nearby ? "Nothing nearby right now" : "No events match these filters"}</h2>
+            <p className="mt-2 text-muted">{nearby ? "Try a larger distance." : "Try another word, city or category."}</p>
           </div>
         )}
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {data?.events.map((event) => <EventCard key={event._id} event={event} />)}
+          {isPending && Array.from({ length: 6 }, (_, index) => <SkeletonCard key={index} />)}
+          {events?.map((event) => <EventCard key={event._id} event={event} />)}
         </div>
-        {data && <Pagination page={page} totalPages={data.totalPages} onPageChange={(value) => updateParams({ page: value })} />}
+        {!nearby && list.data && (
+          <Pagination page={page} totalPages={list.data.totalPages} onPageChange={(value) => updateParams({ page: value })} />
+        )}
       </section>
     </>
   );

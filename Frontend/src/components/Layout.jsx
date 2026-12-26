@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { LogOut, Menu, Ticket, X } from "lucide-react";
+import ErrorBoundary from "./ErrorBoundary";
 import NotificationBell from "./NotificationBell";
+import ThemeToggle from "./ThemeToggle";
 import useAuthStore from "../store/authStore";
 
 const linkClass = ({ isActive }) =>
@@ -11,6 +13,7 @@ function Layout() {
   const { user, logout } = useAuthStore();
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const links = [{ to: "/", label: "Explore" }];
   if (user) links.push({ to: "/my-tickets", label: "My tickets" });
@@ -32,15 +35,18 @@ function Layout() {
       </a>
 
       <header className="sticky top-0 z-20 border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 px-4 py-2">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 lg:gap-x-4 px-4 py-2">
           <Link to="/" className="mr-auto flex min-h-11 items-center gap-2 font-display text-xl font-extrabold">
             <Ticket className="-rotate-12 text-brand" aria-hidden="true" />
             Gatherly
           </Link>
 
-          {user && <div className="md:order-last"><NotificationBell /></div>}
+          <div className="flex gap-2 lg:order-last">
+            <ThemeToggle />
+            {user && <NotificationBell />}
+          </div>
           <button
-            className="btn btn-quiet px-3 md:hidden"
+            className="btn btn-quiet px-3 lg:hidden"
             onClick={() => setIsOpen(!isOpen)}
             aria-expanded={isOpen}
             aria-label={isOpen ? "Close menu" : "Open menu"}
@@ -49,7 +55,7 @@ function Layout() {
           </button>
 
           <nav
-            className={`${isOpen ? "flex" : "hidden"} w-full flex-col gap-1 py-2 md:flex md:w-auto md:flex-row md:items-center md:py-0`}
+            className={`${isOpen ? "flex" : "hidden"} w-full flex-col gap-1 py-2 lg:flex lg:w-auto lg:flex-row lg:items-center lg:py-0`}
             onClick={(event) => event.target.closest("a") && setIsOpen(false)}
           >
             {links.map((link) => (
@@ -72,7 +78,10 @@ function Layout() {
       </header>
 
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
-        <Outlet />
+        {/* The key resets the boundary, so other pages still work after a crash. */}
+        <ErrorBoundary key={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
 
       <footer className="border-t border-line px-4 py-6 text-center text-sm text-muted">

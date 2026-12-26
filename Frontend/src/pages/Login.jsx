@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useState } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
+import GoogleButton from '../components/GoogleButton'
 import { getErrorMessage } from '../api/axiosInstance'
 import useAuthStore from '../store/authStore'
 
@@ -14,7 +15,9 @@ const loginSchema = z.object({
 function Login() {
   const navigate = useNavigate()
   const location = useLocation()
-  const [serverError, setServerError] = useState("")
+  const [serverError, setServerError] = useState(
+    location.search.includes("error=google") ? "Google login did not work. Please try again." : ""
+  )
   const { login } = useAuthStore()
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
@@ -32,51 +35,56 @@ function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
-        <h1 className="text-2xl font-bold mb-6 text-center">Login Account</h1>
+    <div className="flex justify-center py-4 sm:py-10">
+      <div className="card w-full max-w-md p-6 sm:p-8">
+        <h1 className="mb-6 text-center text-2xl">Welcome back</h1>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Email</label>
+            <label htmlFor="email" className="label">Email</label>
             <input
+              id="email"
               {...register("email")}
+            autoComplete="email"
               type="email"
-              className="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500"
+              className="input"
               placeholder="your@email.com"
             />
             {errors.email && (
-              <p className="text-red-500 text-sm mt-1">{errors.email.message}</p>
+              <p className="field-error">{errors.email.message}</p>
             )}
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Password</label>
+            <label htmlFor="password" className="label">Password</label>
             <input
+              id="password"
               {...register("password")}
+            autoComplete="current-password"
               type="password"
-              className="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500"
+              className="input"
               placeholder="Your password"
             />
             {errors.password && (
-              <p className="text-red-500 text-sm mt-1">{errors.password.message}</p>
+              <p className="field-error">{errors.password.message}</p>
             )}
           </div>
 
-          {serverError && <p role="alert" className="text-red-500 text-sm">{serverError}</p>}
+          {serverError && <p role="alert" className="field-error">{serverError}</p>}
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 disabled:opacity-50"
+            className="btn btn-primary w-full"
           >
-            {isSubmitting ? "Logging in..." : "Login"}
+            {isSubmitting ? "Logging in..." : "Log in"}
           </button>
         </form>
+        <GoogleButton />
 
         <div className="flex justify-between mt-4 text-sm">
-          <Link to="/forgot-password" className="text-blue-500 hover:underline">Forgot password?</Link>
-          <Link to="/register" className="text-blue-500 hover:underline">Create account</Link>
+          <Link to="/forgot-password" className="font-semibold text-brand hover:underline">Forgot password?</Link>
+          <Link to="/register" className="font-semibold text-brand hover:underline">Create account</Link>
         </div>
       </div>
     </div>

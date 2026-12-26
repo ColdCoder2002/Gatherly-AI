@@ -33,37 +33,38 @@ const ForgotPassword = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
-        <h1 className="text-2xl font-bold mb-6 text-center">Forgot Password</h1>
+    <div className="flex justify-center py-4 sm:py-10">
+      <div className="card w-full max-w-md p-6 sm:p-8">
+        <h1 className="mb-6 text-center text-2xl">Forgot Password</h1>
 
         {emailSent ? (
-          <p className="text-center text-green-600 font-medium">
+          <p className="text-center text-brand font-medium">
             If that account exists, a reset link is on its way. Check your inbox.
           </p>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-1">Email</label>
+              <label htmlFor="email" className="label">Email</label>
               <input
+                id="email"
                 {...register("email")}
                 type="email"
-                className="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500"
+                className="input"
                 placeholder="your@email.com"
               />
               {errors.email && (
-                <p className="text-red-500 text-sm mt-1">{errors.email.message}</p>
+                <p className="field-error">{errors.email.message}</p>
               )}
             </div>
 
             {serverError && (
-              <p className="text-red-500 text-sm">{serverError}</p>
+              <p className="field-error">{serverError}</p>
             )}
 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 disabled:opacity-50"
+              className="btn btn-primary w-full"
             >
               {isSubmitting ? "Sending..." : "Send Reset Link"}
             </button>

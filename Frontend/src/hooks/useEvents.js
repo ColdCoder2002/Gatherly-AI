@@ -4,12 +4,20 @@ import api from "../api/axiosInstance";
 const getData = (request) => request.then((response) => response.data.data);
 
 // The filters are part of the key, so each combination is cached separately.
-export const useEvents = (filters) =>
+export const useEvents = (filters, enabled = true) =>
   useQuery({
     queryKey: ["events", "list", filters],
     queryFn: () => getData(api.get("/events", { params: filters })),
+    enabled,
     // Keep the current page on screen while the next one loads.
     placeholderData: keepPreviousData,
+  });
+
+export const useNearbyEvents = (position) =>
+  useQuery({
+    queryKey: ["events", "nearby", position],
+    queryFn: () => getData(api.get("/events/nearby", { params: position })),
+    enabled: Boolean(position),
   });
 
 export const useEvent = (id) =>

@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { useState } from "react"
 import { useNavigate, Link } from "react-router-dom"
+import GoogleButton from "../components/GoogleButton"
 import { getErrorMessage } from "../api/axiosInstance"
 import useAuthStore from "../store/authStore"
 
@@ -37,75 +38,83 @@ const Register = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
-        <h1 className="text-2xl font-bold mb-6 text-center">Create Account</h1>
+    <div className="flex justify-center py-4 sm:py-10">
+      <div className="card w-full max-w-md p-6 sm:p-8">
+        <h1 className="mb-6 text-center text-2xl">Create your account</h1>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Name</label>
+            <label htmlFor="name" className="label">Name</label>
             <input
+              id="name"
               {...register("name")}
-              className="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500"
+            autoComplete="name"
+              className="input"
               placeholder="Your name"
             />
             {errors.name && (
-              <p className="text-red-500 text-sm mt-1">{errors.name.message}</p>
+              <p className="field-error">{errors.name.message}</p>
             )}
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Email</label>
+            <label htmlFor="email" className="label">Email</label>
             <input
+              id="email"
               {...register("email")}
+            autoComplete="email"
               type="email"
-              className="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500"
+              className="input"
               placeholder="your@email.com"
             />
             {errors.email && (
-              <p className="text-red-500 text-sm mt-1">{errors.email.message}</p>
+              <p className="field-error">{errors.email.message}</p>
             )}
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Password</label>
+            <label htmlFor="password" className="label">Password</label>
             <input
+              id="password"
               {...register("password")}
+            autoComplete="new-password"
               type="password"
-              className="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500"
+              className="input"
               placeholder="Min 8 characters"
             />
             {errors.password && (
-              <p className="text-red-500 text-sm mt-1">{errors.password.message}</p>
+              <p className="field-error">{errors.password.message}</p>
             )}
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Role</label>
+            <label htmlFor="role" className="label">I want to</label>
             <select
+              id="role"
               {...register("role")}
-              className="w-full border rounded-lg p-2 outline-none focus:ring-2 focus:ring-blue-500"
+              className="input"
             >
-              <option value="attendee">Attendee</option>
-              <option value="organizer">Organizer</option>
+              <option value="attendee">Attend events</option>
+              <option value="organizer">Organize events</option>
             </select>
           </div>
 
-          {serverError && <p role="alert" className="text-red-500 text-sm">{serverError}</p>}
+          {serverError && <p role="alert" className="field-error">{serverError}</p>}
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 disabled:opacity-50"
+            className="btn btn-primary w-full"
           >
-            {isSubmitting ? "Creating account..." : "Register"}
+            {isSubmitting ? "Creating account..." : "Create account"}
           </button>
         </form>
+        <GoogleButton />
 
         <p className="text-center mt-4 text-sm">
           Already have an account?{" "}
-          <Link to="/login" className="text-blue-500 hover:underline">
-            Login
+          <Link to="/login" className="font-semibold text-brand hover:underline">
+            Log in
           </Link>
         </p>
       </div>

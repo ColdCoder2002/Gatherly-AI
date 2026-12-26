@@ -16,6 +16,7 @@ import Login from './pages/Login.jsx'
 import VerifyEmail from './pages/VerifyEmail.jsx'
 import ForgotPassword from './pages/ForgotPassword.jsx'
 import ResetPassword from './pages/ResetPassword.jsx'
+import NotFound from './pages/NotFound.jsx'
 import useAuthStore from './store/authStore.js'
 
 // Loaded only when opened, so visitors never download the scanner or the charts.
@@ -65,6 +66,8 @@ function App() {
             <Route path="/events/:id/analytics" element={<Analytics />} />
             <Route path="/events/:id/checkin" element={<CheckinScanner />} />
           </Route>
+
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
       </Suspense>
