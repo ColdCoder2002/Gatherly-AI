@@ -13,6 +13,7 @@ import eventRouter from "./routes/event.routes.js";
 import ticketTypeRouter from "./routes/ticketType.routes.js";
 import orderRouter from "./routes/order.routes.js";
 import paymentRouter from "./routes/payment.routes.js";
+import checkinRouter from "./routes/checkin.routes.js";
 import ApiError from "./utils/ApiError.js";
 
 const app = express();
@@ -69,6 +70,9 @@ app.use("/api/v1", orderRouter)
 
 //* Payment-Router
 app.use("/api/v1/payments", paymentRouter)
+
+//* Check-in-Router
+app.use("/api/v1", checkinRouter)
 
 //* Queue dashboard (admins only)
 if (emailQueue) app.use(QUEUE_BOARD_PATH, verifyJWT, isAdmin, createQueueBoard())

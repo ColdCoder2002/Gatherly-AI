@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
@@ -18,6 +18,9 @@ import ForgotPassword from './pages/ForgotPassword.jsx'
 import ResetPassword from './pages/ResetPassword.jsx'
 import useAuthStore from './store/authStore.js'
 
+// Loaded only when opened, so visitors never download the camera scanner.
+const CheckinScanner = lazy(() => import('./pages/CheckinScanner.jsx'))
+
 // Each role has a different home screen after login.
 function Dashboard() {
   const user = useAuthStore((state) => state.user)
@@ -33,6 +36,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <Suspense fallback={<p className="p-10 text-center" role="status">Loading...</p>}>
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
@@ -56,9 +60,11 @@ function App() {
             <Route path="/my-events" element={<MyEvents />} />
             <Route path="/events/new" element={<CreateEvent />} />
             <Route path="/events/:id/edit" element={<EditEvent />} />
+            <Route path="/events/:id/checkin" element={<CheckinScanner />} />
           </Route>
         </Route>
       </Routes>
+      </Suspense>
     </BrowserRouter>
   )
 }

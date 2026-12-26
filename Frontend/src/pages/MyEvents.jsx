@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, ScanLine, Trash2 } from "lucide-react";
 import { useDeleteEvent, useMyEvents, usePublishEvent } from "../hooks/useEvents";
 import { getErrorMessage } from "../api/axiosInstance";
 import { formatDateTime } from "../utils/format";
@@ -58,6 +58,9 @@ function MyEvents() {
               <button className={`btn ${event.isPublished ? "btn-quiet" : "btn-primary"}`} onClick={() => handlePublish(event)}>
                 {event.isPublished ? "Unpublish" : "Publish"}
               </button>
+              {event.isPublished && event.status !== "cancelled" && (
+                <Link to={`/events/${event._id}/checkin`} className="btn btn-quiet"><ScanLine size={18} aria-hidden="true" /> Check in</Link>
+              )}
               <Link to={`/events/${event._id}/edit`} className="btn btn-quiet px-3" aria-label={`Edit ${event.title}`}><Pencil size={18} /></Link>
               <button className="btn btn-danger px-3" onClick={() => handleDelete(event)} aria-label={`Delete ${event.title}`}><Trash2 size={18} /></button>
             </div>
