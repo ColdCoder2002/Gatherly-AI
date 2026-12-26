@@ -1,81 +1,150 @@
 import ApiError from "../utils/ApiError.js";
-import ApiResponse from '../utils/ApiResponse.js';
+import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/AsyncHandler.js";
-import uploadToCloudinary from "../utils/cloudinary.js";
+import uploadToCloudinary, { deleteFromCloudinary } from "../utils/cloudinary.js";
 import Event from "../models/event.model.js";
+import { listEventsQuery, nearbyQuery } from "../schemas/event.schema.js";
+import { isOwner } from "../middleware/event.middleware.js";
 
-const createEvent = asyncHandler(async (req, res) => {
-    //1. Check Image
-    if (!req.file) {
-        throw new ApiError(400, "Banner image is required")
-    }
+const parseQuery = (schema, query) => {
+    const result = schema.safeParse(query)
+    if (!result.success) throw new ApiError(400, result.error.issues[0].message)
+    return result.data
+}
 
-    //2. Upload in Cloudinary
-    const bannerUrl = await uploadToCloudinary(req.file.buffer)
+// Search text goes into a regular expression, so special characters are escaped.
+const contains = (text) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")
 
-    //3. Taking fields from Body
-    const { title, description, date, endDate, venue, category, capacity } = req.body;
-
-    //4. Creating Event
-    const event = await Event.create({
-        title,
-        description,
-        date,
-        endDate,
-        venue,
-        category,
-        capacity,
-        banner: bannerUrl,
-        organizer: req.user._id
-    })
-
-    //5. Send Response
-    res.status(201).json(new ApiResponse(201, event, "Event Created Successfully!"))
-
+// What the public may see: published, not cancelled and not finished yet.
+const publicFilter = () => ({
+    isPublished: true,
+    status: { $ne: "cancelled" },
+    endDate: { $gte: new Date() },
 })
 
+const createEvent = asyncHandler(async (req, res) => {
+    if (!req.file) throw new ApiError(400, "Banner image is required")
+    if (req.body.date < new Date()) throw new ApiError(400, "Start date must be in the future")
+
+    const { url, publicId } = await uploadToCloudinary(req.file.buffer)
+
+    const event = await Event.create({
+        ...req.body,
+        banner: url,
+        bannerId: publicId,
+        organizer: req.user._id,
+    })
+
+    res.status(201).json(new ApiResponse(201, event, "Event created successfully"))
+})
 
 const getAllEvents = asyncHandler(async (req, res) => {
-    //*(Filter & Pagination)
-    //1. Take Query Params
-    const { page = 1, limit = 10, city, category } = req.query;
+    const { page, limit, city, category, search } = parseQuery(listEventsQuery, req.query)
 
-    //2. Filter Object
-    const filter = { isPublished: true }
-    if (city) filter["venue.city"] = city;
-    if (category) filter.category = category;
+    const filter = publicFilter()
+    if (city) filter["venue.city"] = contains(city)
+    if (category) filter.category = category
+    if (search) filter.title = contains(search)
 
-    //3. Calculation of Pagination
-    const skip = (page - 1) * limit;
+    const [events, total] = await Promise.all([
+        Event.find(filter)
+            .populate("organizer", "name")
+            // _id breaks ties, so no event is repeated or skipped between pages.
+            .sort({ date: 1, _id: 1 })
+            .skip((page - 1) * limit)
+            .limit(limit),
+        Event.countDocuments(filter),
+    ])
 
-    //4. Fetching Event
-    const events = await Event.find(filter)
-        .populate('organizer', 'name email')
-        .skip(skip)
-        .limit(Number(limit))
-        .sort({ date: 1 })
-    
-    //5. Total Count
-    const total = await Event.countDocuments(filter)
-
-    //6. Send Response
     res.status(200).json(new ApiResponse(200, {
         events,
         total,
-        page: Number(page),
-        totalPages:Math.ceil(total/limit)
+        page,
+        totalPages: Math.ceil(total / limit),
     }, "Events fetched successfully"))
 })
 
+const getNearbyEvents = asyncHandler(async (req, res) => {
+    const { lng, lat, radius } = parseQuery(nearbyQuery, req.query)
 
-const getEventById = asyncHandler(async (req, res) => {
-    const { id } = req.params;
-    const event = await Event.findById(id).populate('organizer', 'name email');
-    if (!event) throw new ApiError(404, "Event not exist")
-    
-    res.status(200).json(new ApiResponse(200, 
-        event, "Event fetch succesfully"
-    ))
+    // $near uses the 2dsphere index and already returns the closest events first.
+    const events = await Event.find({
+        ...publicFilter(),
+        "venue.location": {
+            $near: {
+                $geometry: { type: "Point", coordinates: [lng, lat] },
+                $maxDistance: radius * 1000,
+            },
+        },
+    })
+        .populate("organizer", "name")
+        .limit(20)
+
+    res.status(200).json(new ApiResponse(200, events, "Nearby events fetched successfully"))
 })
 
-export{createEvent, getAllEvents, getEventById}
+const getMyEvents = asyncHandler(async (req, res) => {
+    const events = await Event.find({ organizer: req.user._id }).sort({ createdAt: -1 })
+    res.status(200).json(new ApiResponse(200, events, "Your events fetched successfully"))
+})
+
+const getEventById = asyncHandler(async (req, res) => {
+    const event = await Event.findById(req.params.id)
+
+    // Drafts look like they do not exist to everyone except their owner.
+    if (!event || (!event.isPublished && !isOwner(event, req.user))) {
+        throw new ApiError(404, "Event not found")
+    }
+    await event.populate("organizer", "name")
+
+    res.status(200).json(new ApiResponse(200, event, "Event fetched successfully"))
+})
+
+const updateEvent = asyncHandler(async (req, res) => {
+    const { event } = req
+    const oldBannerId = event.bannerId
+
+    event.set(req.body)
+
+    if (req.file) {
+        const { url, publicId } = await uploadToCloudinary(req.file.buffer)
+        event.banner = url
+        event.bannerId = publicId
+    }
+
+    await event.save()
+    if (req.file) await deleteFromCloudinary(oldBannerId)
+
+    res.status(200).json(new ApiResponse(200, event, "Event updated successfully"))
+})
+
+const publishEvent = asyncHandler(async (req, res) => {
+    const { event } = req
+
+    if (req.body.isPublished && event.endDate < new Date()) {
+        throw new ApiError(400, "This event has already ended")
+    }
+
+    event.isPublished = req.body.isPublished
+    await event.save()
+
+    res.status(200).json(new ApiResponse(200, event, event.isPublished ? "Event published" : "Event unpublished"))
+})
+
+const deleteEvent = asyncHandler(async (req, res) => {
+    await req.event.deleteOne()
+    await deleteFromCloudinary(req.event.bannerId)
+
+    res.status(200).json(new ApiResponse(200, {}, "Event deleted successfully"))
+})
+
+export {
+    createEvent,
+    getAllEvents,
+    getNearbyEvents,
+    getMyEvents,
+    getEventById,
+    updateEvent,
+    publishEvent,
+    deleteEvent,
+}
