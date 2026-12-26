@@ -43,6 +43,9 @@ const eventSchema = new mongoose.Schema(
             enum: ["upcoming", "ongoing", "completed", "cancelled"],
             default: "upcoming",
         },
+        // Set once the reminder emails are out, so nobody gets them twice.
+        dayReminderSentAt: Date,
+        hourReminderSentAt: Date,
     },
     { timestamps: true }
 )

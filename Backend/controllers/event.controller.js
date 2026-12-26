@@ -114,6 +114,13 @@ const updateEvent = asyncHandler(async (req, res) => {
     }
 
     event.set(req.body)
+    if (event.isModified("date")) {
+        // Attendees should be reminded again about the new date.
+        event.set({ dayReminderSentAt: undefined, hourReminderSentAt: undefined })
+    }
+    if (event.isModified("date") || event.isModified("endDate")) {
+        if (event.status !== "cancelled") event.status = "upcoming"
+    }
 
     if (req.file) {
         const { url, publicId } = await uploadToCloudinary(req.file.buffer)

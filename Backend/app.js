@@ -14,6 +14,7 @@ import ticketTypeRouter from "./routes/ticketType.routes.js";
 import orderRouter from "./routes/order.routes.js";
 import paymentRouter from "./routes/payment.routes.js";
 import checkinRouter from "./routes/checkin.routes.js";
+import cronRouter from "./routes/cron.routes.js";
 import ApiError from "./utils/ApiError.js";
 
 const app = express();
@@ -73,6 +74,9 @@ app.use("/api/v1/payments", paymentRouter)
 
 //* Check-in-Router
 app.use("/api/v1", checkinRouter)
+
+//* Cron-Router (called by the hosting scheduler)
+app.use("/api/v1/cron", cronRouter)
 
 //* Queue dashboard (admins only)
 if (emailQueue) app.use(QUEUE_BOARD_PATH, verifyJWT, isAdmin, createQueueBoard())

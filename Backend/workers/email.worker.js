@@ -19,6 +19,9 @@ const sendToAttendee = async ({ userId, eventId }, createTemplate) => {
     if (user && event) await sendEmail({ to: user.email, ...createTemplate({ user, event }) })
 }
 
+const sendReminder = (data) =>
+    sendToAttendee(data, (details) => templates.eventReminderEmail({ ...details, when: data.when }))
+
 const jobs = {
     "welcome-email": ({ to, name, token }) => sendEmail({ to, ...templates.welcomeEmail({ name, token }) }),
 
@@ -42,11 +45,9 @@ const jobs = {
         if (organizer) await sendEmail({ to: organizer.email, ...templates.newRegistrationEmail(details) })
     },
 
-    "event-reminder-24hr": (data) =>
-        sendToAttendee(data, (details) => templates.eventReminderEmail({ ...details, when: "tomorrow" })),
+    "event-reminder-24hr": sendReminder,
 
-    "event-reminder-1hr": (data) =>
-        sendToAttendee(data, (details) => templates.eventReminderEmail({ ...details, when: "in about an hour" })),
+    "event-reminder-1hr": sendReminder,
 
     "event-cancelled": (data) => sendToAttendee(data, templates.eventCancelledEmail),
 }
