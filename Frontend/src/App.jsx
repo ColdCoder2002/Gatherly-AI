@@ -7,6 +7,10 @@ import EventDetail from './pages/EventDetail.jsx'
 import CreateEvent from './pages/CreateEvent.jsx'
 import EditEvent from './pages/EditEvent.jsx'
 import MyEvents from './pages/MyEvents.jsx'
+import Checkout from './pages/Checkout.jsx'
+import PaymentSuccess from './pages/PaymentSuccess.jsx'
+import MyTickets from './pages/MyTickets.jsx'
+import TicketDetail from './pages/TicketDetail.jsx'
 import Register from './pages/Register.jsx'
 import Login from './pages/Login.jsx'
 import VerifyEmail from './pages/VerifyEmail.jsx'
@@ -17,7 +21,7 @@ import useAuthStore from './store/authStore.js'
 // Each role has a different home screen after login.
 function Dashboard() {
   const user = useAuthStore((state) => state.user)
-  return <Navigate to={user.role === 'attendee' ? '/' : '/my-events'} replace />
+  return <Navigate to={user.role === 'attendee' ? '/my-tickets' : '/my-events'} replace />
 }
 
 function App() {
@@ -42,6 +46,10 @@ function App() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/events/:id/checkout/:ticketTypeId" element={<Checkout />} />
+            <Route path="/payment-success" element={<PaymentSuccess />} />
+            <Route path="/my-tickets" element={<MyTickets />} />
+            <Route path="/tickets/:id" element={<TicketDetail />} />
           </Route>
 
           <Route element={<ProtectedRoute roles={['organizer', 'admin']} />}>

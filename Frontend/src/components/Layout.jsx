@@ -12,6 +12,7 @@ function Layout() {
   const navigate = useNavigate();
 
   const links = [{ to: "/", label: "Explore" }];
+  if (user) links.push({ to: "/my-tickets", label: "My tickets" });
   if (user && user.role !== "attendee") {
     links.push({ to: "/my-events", label: "My events" }, { to: "/events/new", label: "Create event" });
   }

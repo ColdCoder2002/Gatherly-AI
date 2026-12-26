@@ -9,7 +9,7 @@ const requiredText = (label, max) =>
     .min(1, `${label} is required`)
     .max(max, `${label} is too long`);
 
-const eventFields = z.object({
+export const eventSchema = z.object({
   title: requiredText("Title", 120),
   description: requiredText("Description", 5000),
   date: z.coerce.date({ error: "A valid start date is required" }),
@@ -35,19 +35,10 @@ const eventFields = z.object({
 
   category: z.enum(EVENT_CATEGORIES, { error: "Choose a valid category" }),
   capacity: z.coerce.number({ error: "Capacity is required" }).int().positive().max(1000000),
+}).refine((event) => event.endDate > event.date, {
+  path: ["endDate"],
+  message: "End date must be after the start date",
 });
-
-const endsAfterStart = [
-  (event) => event.endDate > event.date,
-  { path: ["endDate"], message: "End date must be after the start date" },
-];
-
-export const eventSchema = eventFields.refine(...endsAfterStart);
-
-// Edits always send the full form; only the cancel action is extra.
-export const updateEventSchema = eventFields
-  .extend({ status: z.enum(["upcoming", "cancelled"]).optional() })
-  .refine(...endsAfterStart);
 
 export const publishSchema = z.object({ isPublished: z.boolean() });
 

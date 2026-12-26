@@ -138,6 +138,17 @@ const publishEvent = asyncHandler(async (req, res) => {
     res.status(200).json(new ApiResponse(200, event, event.isPublished ? "Event published" : "Event unpublished"))
 })
 
+// Tickets stay in the database as a record; sales stop and check-in is refused.
+const cancelEvent = asyncHandler(async (req, res) => {
+    const { event } = req
+    if (event.status === "cancelled") throw new ApiError(400, "This event is already cancelled")
+
+    event.status = "cancelled"
+    await event.save()
+
+    res.status(200).json(new ApiResponse(200, event, "Event cancelled"))
+})
+
 const deleteEvent = asyncHandler(async (req, res) => {
     // Attendees keep a valid record of what they bought, so an event with sales
     // can only be cancelled.
@@ -160,5 +171,6 @@ export {
     getEventById,
     updateEvent,
     publishEvent,
+    cancelEvent,
     deleteEvent,
 }

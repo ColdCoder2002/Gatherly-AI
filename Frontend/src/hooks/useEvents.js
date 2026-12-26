@@ -40,6 +40,8 @@ export const useCreateEvent = () =>
 export const useUpdateEvent = (id) =>
   useEventMutation((formData) => getData(api.put(`/events/${id}`, formData)));
 
+export const useCancelEvent = (id) => useEventMutation(() => api.patch(`/events/${id}/cancel`));
+
 export const useDeleteEvent = () => useEventMutation((id) => api.delete(`/events/${id}`));
 
 // Optimistic update: the switch flips immediately and rolls back if the server refuses.

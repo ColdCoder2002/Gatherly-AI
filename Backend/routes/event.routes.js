@@ -8,13 +8,14 @@ import {
     getEventById,
     updateEvent,
     publishEvent,
+    cancelEvent,
     deleteEvent,
 } from "../controllers/event.controller.js";
 import { isOrganizer, optionalAuth, verifyJWT } from "../middleware/auth.middleware.js";
 import { loadOwnEvent } from "../middleware/event.middleware.js";
 import upload from "../middleware/upload.middleware.js";
 import validate from "../middleware/validate.middleware.js";
-import { eventSchema, publishSchema, updateEventSchema } from "../schemas/event.schema.js";
+import { eventSchema, publishSchema } from "../schemas/event.schema.js";
 
 const router = express.Router();
 
@@ -29,9 +30,11 @@ router.get("/my-events", verifyJWT, isOrganizer, getMyEvents);
 
 router.get("/:id", optionalAuth, getEventById);
 
-router.put("/:id", verifyJWT, isOrganizer, loadOwnEvent, upload.single("banner"), validate(updateEventSchema), updateEvent);
+router.put("/:id", verifyJWT, isOrganizer, loadOwnEvent, upload.single("banner"), validate(eventSchema), updateEvent);
 
 router.patch("/:id/publish", verifyJWT, isOrganizer, loadOwnEvent, validate(publishSchema), publishEvent);
+
+router.patch("/:id/cancel", verifyJWT, isOrganizer, loadOwnEvent, cancelEvent);
 
 router.delete("/:id", verifyJWT, isOrganizer, loadOwnEvent, deleteEvent);
 

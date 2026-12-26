@@ -1,6 +1,8 @@
 import { Link, useParams } from "react-router-dom";
 import { CalendarDays, MapPin, Pencil, UserRound } from "lucide-react";
+import TicketTypeCard from "../components/TicketTypeCard";
 import { useEvent } from "../hooks/useEvents";
+import { useTicketTypes } from "../hooks/useTickets";
 import { getErrorMessage } from "../api/axiosInstance";
 import { categoryLabel, formatDate, formatDateTime, formatTime } from "../utils/format";
 import useAuthStore from "../store/authStore";
@@ -8,6 +10,7 @@ import useAuthStore from "../store/authStore";
 function EventDetail() {
   const { id } = useParams();
   const { data: event, isPending, error } = useEvent(id);
+  const { data: ticketTypes } = useTicketTypes(id);
   const user = useAuthStore((state) => state.user);
 
   if (isPending) return <p className="text-muted">Loading event...</p>;
@@ -21,6 +24,7 @@ function EventDetail() {
   }
 
   const isOwner = user && (user._id === event.organizer?._id || user.role === "admin");
+  const isOpen = event.isPublished && event.status !== "cancelled" && new Date(event.endDate) > new Date();
   const isSameDay = formatDate(event.date) === formatDate(event.endDate);
 
   return (
@@ -66,6 +70,13 @@ function EventDetail() {
               <Pencil size={18} aria-hidden="true" /> Edit event
             </Link>
           )}
+          <h2 className="text-xl">Tickets</h2>
+          {ticketTypes?.length === 0 && <p className="card p-4 text-muted">Tickets are not on sale yet.</p>}
+          {ticketTypes?.map((ticketType) => (
+            <TicketTypeCard key={ticketType._id} ticketType={ticketType} isEventOpen={isOpen}>
+              {ticketType.available > 0 && <p>{ticketType.available} left</p>}
+            </TicketTypeCard>
+          ))}
         </aside>
       </div>
     </article>
