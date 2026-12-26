@@ -3,8 +3,10 @@ import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/AsyncHandler.js";
 import uploadToCloudinary, { deleteFromCloudinary } from "../utils/cloudinary.js";
 import Event from "../models/event.model.js";
+import TicketType from "../models/ticketType.model.js";
 import { listEventsQuery, nearbyQuery } from "../schemas/event.schema.js";
 import { isOwner } from "../middleware/event.middleware.js";
+import { getAllocatedSeats } from "./ticketType.controller.js";
 
 const parseQuery = (schema, query) => {
     const result = schema.safeParse(query)
@@ -104,6 +106,11 @@ const updateEvent = asyncHandler(async (req, res) => {
     const { event } = req
     const oldBannerId = event.bannerId
 
+    const allocated = await getAllocatedSeats(event._id)
+    if (req.body.capacity < allocated) {
+        throw new ApiError(400, `Your ticket types already use ${allocated} seats`)
+    }
+
     event.set(req.body)
 
     if (req.file) {
@@ -132,6 +139,13 @@ const publishEvent = asyncHandler(async (req, res) => {
 })
 
 const deleteEvent = asyncHandler(async (req, res) => {
+    // Attendees keep a valid record of what they bought, so an event with sales
+    // can only be cancelled.
+    if (await TicketType.exists({ event: req.event._id, sold: { $gt: 0 } })) {
+        throw new ApiError(400, "Tickets have been sold. Cancel the event instead of deleting it")
+    }
+
+    await TicketType.deleteMany({ event: req.event._id })
     await req.event.deleteOne()
     await deleteFromCloudinary(req.event.bannerId)
 

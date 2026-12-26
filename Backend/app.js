@@ -8,6 +8,7 @@ import passport from "./config/passport.js";
 import errorMiddleware from "./middleware/error.middleware.js";
 import authRouter from "./routes/auth.routes.js";
 import eventRouter from "./routes/event.routes.js";
+import ticketTypeRouter from "./routes/ticketType.routes.js";
 import ApiError from "./utils/ApiError.js";
 
 const app = express();
@@ -50,6 +51,9 @@ app.use("/api/v1/auth", authRouter);
 
 //* Event-Router
 app.use("/api/v1/events", eventRouter)
+
+//* Ticket-Type-Router
+app.use("/api/v1", ticketTypeRouter)
 
 app.get("/health", (req, res) => {
     res.status(200).json({ success: true, message: "Server is running!" })
