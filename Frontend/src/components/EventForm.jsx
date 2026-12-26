@@ -4,9 +4,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { LocateFixed } from "lucide-react";
 import AIDescriptionGenerator from "./AIDescriptionGenerator";
+import ErrorMessage from "./ErrorMessage";
 import ImageUpload from "./ImageUpload";
 import { CATEGORIES, toInputDate } from "../utils/format";
-import { getErrorMessage } from "../api/axiosInstance";
 
 // Picking one of these fills in the map position, so most organizers never have
 // to look up coordinates. Order is [longitude, latitude].
@@ -104,7 +104,7 @@ function Field({ label, error, children, className = "" }) {
 function EventForm({ event, onSubmit, submitLabel }) {
   const [banner, setBanner] = useState(null);
   const [bannerError, setBannerError] = useState("");
-  const [serverError, setServerError] = useState("");
+  const [serverError, setServerError] = useState(null);
 
   const { register, handleSubmit, setValue, getValues, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(eventFormSchema),
@@ -119,7 +119,7 @@ function EventForm({ event, onSubmit, submitLabel }) {
   const useMyLocation = () => {
     navigator.geolocation?.getCurrentPosition(
       ({ coords }) => setCoordinates([coords.longitude.toFixed(5), coords.latitude.toFixed(5)]),
-      () => setServerError("Location access was blocked. You can type the coordinates instead."),
+      () => setServerError(new Error("Location access was blocked. You can type the coordinates instead.")),
     );
   };
 
@@ -129,10 +129,10 @@ function EventForm({ event, onSubmit, submitLabel }) {
       return;
     }
     try {
-      setServerError("");
+      setServerError(null);
       await onSubmit(toFormData(values, banner));
     } catch (error) {
-      setServerError(getErrorMessage(error));
+      setServerError(error);
     }
   };
 
@@ -212,7 +212,7 @@ function EventForm({ event, onSubmit, submitLabel }) {
           error={bannerError}
           onChange={(file) => { setBanner(file); setBannerError(""); }}
         />
-        {serverError && <p role="alert" className="rounded-lg bg-danger-soft p-3 text-danger">{serverError}</p>}
+        <ErrorMessage error={serverError} />
         <button type="submit" disabled={isSubmitting} className="btn btn-primary w-full">
           {isSubmitting ? "Saving..." : submitLabel}
         </button>

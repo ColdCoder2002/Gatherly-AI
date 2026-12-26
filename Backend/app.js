@@ -16,6 +16,7 @@ import paymentRouter from "./routes/payment.routes.js";
 import checkinRouter from "./routes/checkin.routes.js";
 import analyticsRouter from "./routes/analytics.routes.js";
 import notificationRouter from "./routes/notification.routes.js";
+import subscriptionRouter from "./routes/subscription.routes.js";
 import cronRouter from "./routes/cron.routes.js";
 import ApiError from "./utils/ApiError.js";
 
@@ -82,6 +83,9 @@ app.use("/api/v1", analyticsRouter)
 
 //* Notification-Router
 app.use("/api/v1/notifications", notificationRouter)
+
+//* Subscription-Router
+app.use("/api/v1/subscriptions", subscriptionRouter)
 
 //* Cron-Router (called by the hosting scheduler)
 app.use("/api/v1/cron", cronRouter)

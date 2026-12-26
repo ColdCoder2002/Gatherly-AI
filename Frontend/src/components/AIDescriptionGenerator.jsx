@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
-import api, { getErrorMessage } from "../api/axiosInstance";
+import ErrorMessage from "./ErrorMessage";
+import api from "../api/axiosInstance";
 
 function AIDescriptionGenerator({ getDetails, onText }) {
   const [notes, setNotes] = useState("");
   const [isWriting, setIsWriting] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
 
   const handleClick = async () => {
     setIsWriting(true);
-    setError("");
+    setError(null);
     try {
       // The fetch adapter gives access to the response while it is still arriving.
       const response = await api.post("/ai/generate-description", { ...getDetails(), notes }, { adapter: "fetch", responseType: "stream" });
@@ -27,7 +28,7 @@ function AIDescriptionGenerator({ getDetails, onText }) {
       if (failure.response?.data instanceof ReadableStream) {
         failure.response.data = await new Response(failure.response.data).json().catch(() => null);
       }
-      setError(getErrorMessage(failure));
+      setError(failure);
     } finally {
       setIsWriting(false);
     }
@@ -43,7 +44,7 @@ function AIDescriptionGenerator({ getDetails, onText }) {
         {isWriting ? "Writing..." : "Write it for me"}
       </button>
       <p className="mt-2 text-sm text-muted">Uses your title, category and venue. Replaces the current description.</p>
-      {error && <p role="alert" className="field-error">{error}</p>}
+      <div className="mt-3"><ErrorMessage error={error} /></div>
     </div>
   );
 }

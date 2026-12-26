@@ -16,6 +16,8 @@ import Login from './pages/Login.jsx'
 import VerifyEmail from './pages/VerifyEmail.jsx'
 import ForgotPassword from './pages/ForgotPassword.jsx'
 import ResetPassword from './pages/ResetPassword.jsx'
+import Pricing from './pages/Pricing.jsx'
+import SubscriptionSuccess from './pages/SubscriptionSuccess.jsx'
 import NotFound from './pages/NotFound.jsx'
 import useAuthStore from './store/authStore.js'
 
@@ -44,6 +46,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/events/:id" element={<EventDetail />} />
 
+          <Route path="/pricing" element={<Pricing />} />
           <Route path="/register" element={<Register />} />
           <Route path="/login" element={<Login />} />
           <Route path="/verify-email/:token" element={<VerifyEmail />} />
@@ -59,6 +62,7 @@ function App() {
           </Route>
 
           <Route element={<ProtectedRoute roles={['organizer', 'admin']} />}>
+            <Route path="/subscription-success" element={<SubscriptionSuccess />} />
             <Route path="/my-events" element={<MyEvents />} />
             <Route path="/events/new" element={<CreateEvent />} />
             <Route path="/events/:id/edit" element={<EditEvent />} />

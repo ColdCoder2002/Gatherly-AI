@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
-import api, { getErrorMessage } from "../api/axiosInstance";
+import ErrorMessage from "./ErrorMessage";
+import api from "../api/axiosInstance";
 
 function AIInsights({ event }) {
   const [summary, setSummary] = useState(event.aiSummary);
@@ -23,7 +24,7 @@ function AIInsights({ event }) {
           <button className="btn btn-primary" onClick={() => generate.mutate()} disabled={generate.isPending}>
             {generate.isPending ? "Reading your numbers..." : "Write summary"}
           </button>
-          {generate.error && <p role="alert" className="field-error">{getErrorMessage(generate.error)}</p>}
+          <div className="mt-3"><ErrorMessage error={generate.error} /></div>
         </>
       )}
     </section>

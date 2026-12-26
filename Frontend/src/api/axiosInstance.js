@@ -46,6 +46,8 @@ api.interceptors.response.use(
 );
 
 export const getErrorMessage = (error) =>
-  error.response?.data?.message || "Something went wrong. Please try again.";
+  error.response?.data?.message ||
+  (!error.isAxiosError && error.message) ||
+  "Something went wrong. Please try again.";
 
 export default api;

@@ -18,7 +18,7 @@ function Layout() {
   const links = [{ to: "/", label: "Explore" }];
   if (user) links.push({ to: "/my-tickets", label: "My tickets" });
   if (user && user.role !== "attendee") {
-    links.push({ to: "/my-events", label: "My events" }, { to: "/events/new", label: "Create event" }, { to: "/analytics", label: "Analytics" });
+    links.push({ to: "/my-events", label: "My events" }, { to: "/events/new", label: "Create event" }, { to: "/analytics", label: "Analytics" }, { to: "/pricing", label: "Plan" });
   }
 
   const handleLogout = async () => {
@@ -85,7 +85,8 @@ function Layout() {
       </main>
 
       <footer className="border-t border-line px-4 py-6 text-center text-sm text-muted">
-        Gatherly. Create events, sell tickets, check people in.
+        Gatherly. Create events, sell tickets, check people in.{" "}
+        <Link to="/pricing" className="font-semibold text-brand hover:underline">Pricing for organizers</Link>
       </footer>
     </div>
   );
